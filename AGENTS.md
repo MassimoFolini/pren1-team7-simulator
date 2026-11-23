@@ -1,12 +1,41 @@
 # Hinweis für KI-Assistenten in diesem Repo
 
-Dieses Repo enthält den Simulator des PREN1-Teams 7. Die Projektdokumentation, die verbindliche Logging-Regel und das **einzige** Änderungslog des Teams
-liegen im Teams-Ordner `PREN Team 7 - TM - Projektarbeit` (Datei `CLAUDE.md`). Trage dort jede relevante Änderung am Simulator ein; lege hier kein eigenes Log an.
+Simulator / Digital Twin des PREN1-Teams 7 (HSLU, interaktiver Hunde-Roboter), gebaut nach **Variante V2** (MS2): Raspberry Pi 5 = Wahrnehmung + Zustandsautomat, Mikrocontroller = Echtzeit/Not-Aus, verbunden per UART-Textprotokoll.
+Die Projektdokumentation, die verbindliche Logging-Regel und das **einzige** Änderungslog des Teams liegen im Teams-Ordner `PREN Team 7 - TM - Projektarbeit` (Datei `CLAUDE.md`).
+Trage dort jede relevante Änderung am Simulator ein (neue Einträge zuoberst); lege hier kein eigenes Log an.
 
-Kurzregeln für Änderungen:
+## Wo was steht (zuerst lesen)
 
-* Zuerst `README.md` und `docs/ARCHITEKTUR.md` lesen. Annahmen stehen in `docs/ANNAHMEN.md` – neue Annahmen dort ergänzen.
-* Nur Python-Standardbibliothek (Offline-Betrieb, Raspberry Pi); Weboberfläche ohne externe Ressourcen.
-* `brain.py` darf weder `world`, `plant` noch den Simulator importieren (es muss unverändert am Roboter laufen).
-* Vor dem Commit: `python -X utf8 -m unittest discover -s tests` und `PYTHONPATH=src python -X utf8 -m pren_sim run --all`.
-* Quelle der Vorgaben: Anforderungsliste V4, MS2-Kurzbericht (V2), Aufgabenstellung, FAQ, Besprechung KW41 (alle im Teams-Ordner).
+| Frage | Datei |
+|---|---|
+| Überblick, Befehle | `README.md` |
+| Installation Laptop/Pi | `docs/INSTALLATION.md` |
+| Aufbau, Zustandsautomat, Datenfluss | `docs/ARCHITEKTUR.md` |
+| UART-Protokoll, Szenario-Format, HTTP-API | `docs/SCHNITTSTELLEN.md` |
+| Echte Erkennung (Vosk, MediaPipe, OpenCV) | `docs/ERKENNUNG.md` |
+| Annahmen, offene Fragen, Grenzen | `docs/ANNAHMEN.md` |
+| Anforderung ↔ Prüfung | `docs/ANFORDERUNGEN_TRACE.md` |
+| Pi-Betrieb, Messwerte | `docs/RASPBERRY_PI.md` |
+| Bedienung der Oberfläche | `docs/BEDIENUNG.md` |
+
+Code: `src/pren_sim/` (`brain.py` = Pi-Software, `mcu.py` = Firmware-Modell, `plant.py`/`world.py` = Strecke/Spielfeld, `perception.py` = statistische Sensormodelle, `vision/` = echte Erkennung, `engine.py` = Zusammenschaltung, `server.py` = HTTP + SSE, `web/` = Oberfläche).
+
+## Regeln für Änderungen
+
+* **Kern = nur Python-Standardbibliothek** (Offline, Pi). Zusatzpakete (`numpy`, `opencv-python-headless`, `mediapipe`, `vosk`, `sounddevice`, Extra `[vision]`) sind **optional**; ohne sie muss der Simulator weiter laufen (`vision/` importiert sie erst bei Gebrauch, Tests werden übersprungen).
+* Weboberfläche ohne externe Ressourcen (three.js liegt lokal in `web/three.min.js`); kein Cloud-/Online-Dienst (Anf. 4.2).
+* `brain.py` darf weder `world`, `plant`, `engine`, `perception` noch `mcu` importieren (es muss unverändert am Roboter laufen; Test erzwingt das). Gemeinsame Typen stehen in `frames.py`.
+* Live-/echte Erkennung greift nur über `inject_live(...)` in den `SensorFrame` ein; das Brain bleibt unverändert.
+* Erkennung läuft **auf dem Server** (Pi-Last messbar); der Browser liefert nur Ton/Bilder.
+* Vor dem Commit: `python -X utf8 -m unittest discover -s tests` (Windows: `$env:PYTHONPATH="src"`; 38 Tests) und `python -X utf8 -m pren_sim run --all` (8 Szenarien).
+* Neue Annahmen in `docs/ANNAHMEN.md` ergänzen. Quelle der Vorgaben: Anforderungsliste V4, MS2-Kurzbericht, Aufgabenstellung, FAQ, Besprechung KW41 (alle im Teams-Ordner).
+* Commits auf `main`; Repo ist privat: `https://github.com/MassimoFolini/pren1-team7-simulator`.
+
+## Stand und bekannte Lücken (ehrlich lesen)
+
+* Geprüft: 38 Unit-Tests, 8 Szenarien, Vosk mit synthetischer Stimme, Gesten an 4 Beispielfotos, Knochen an Bildern der 3D-Kamera.
+* **Nicht geprüft:** echtes Mikrofon/echte Webcam im Browser, echte Stimmen/Raumgeräusch, SITZ mit Handfläche nach oben an echten Fotos, `--camera/--mic` an echter Hardware, **Lauf auf dem Raspberry Pi 5** (Rechenzeiten noch zu messen), `tools/pi_inference_bench.py`, `SerialLink` an echter Hardware.
+* Sensor-, Antriebs- und Akkumodelle sind **Platzhalter/Annahmen**; Erkennungsraten im Simulator sagen nichts über die echte Qualität.
+* Knochendetektor = einfache Farbmethode (HSV), Farbe des echten Knochens unbekannt → kalibrieren; nicht das neuronale Netz aus MS2.
+* Sprachbefehle nur als **einzelnes Wort** (Konfidenz ≥ 0.85); Vosk-Modell (ca. 45 MB) liegt nicht im Repo (`python -m pren_sim fetch-models`).
+* Kunststück/Zusatzbefehl ist nur ein Platzhalter; Abweichungen vom Zustandsdiagramm (siehe `docs/ARCHITEKTUR.md`) sind im Team zu bestätigen.
