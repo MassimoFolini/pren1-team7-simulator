@@ -12,6 +12,8 @@ Teilfunktionen schon in PREN1 getestet werden können (Aufgabenstellung Folie 8,
 
 ## Schnellstart
 
+Ausführliche Anleitung (Laptop und Raspberry Pi, echte Erkennung): **[docs/INSTALLATION.md](docs/INSTALLATION.md)**.
+
 ```bash
 git clone <URL-dieses-Repos> Prenn && cd Prenn
 ```
