@@ -19,3 +19,6 @@ Thumbs.db
 # Editor
 .vscode/
 .idea/
+
+# Vosk-Sprachmodell (python -m pren_sim fetch-models)
+models/

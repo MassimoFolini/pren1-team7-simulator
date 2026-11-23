@@ -73,6 +73,12 @@ Bewusste Abweichungen/Präzisierungen gegenüber dem Diagramm (im Team bestätig
 | Knochen: Detektionsrate nach Distanz/Licht/Bodenähnlichkeit | `perception.py` | Platzhalter, Reichweite 6 m |
 | Energie: Leistung aus Grundlast + Motoren + Servos | `plant.py` | 38.4 Wh, ca. 14 W Mittel |
 
+## Echte Wahrnehmung im Simulator (optional)
+
+`vision/` liefert dieselben Daten wie die statistischen Modelle, aber aus echten Ton-/Bilddaten: Sprache → `KeywordEvent`, Gesten → `(Label, Konfidenz)` pro Bild, Knochen → `Detection`.
+Der Server nimmt Ton/Bilder vom Browser (oder von einer Server-Kamera/einem Server-Mikrofon, `vision/sources.py`) entgegen, wertet sie aus und speist sie über `sensors.*.inject_live(...)` in den `SensorFrame` ein.
+Das Brain bleibt unverändert; solange Live-Ergebnisse eintreffen (< 0.4–0.6 s alt), ersetzen sie das jeweilige statistische Modell. Siehe [ERKENNUNG.md](ERKENNUNG.md).
+
 ## Wechsel auf die echte Hardware
 
 * `link.SimLink` → `link.SerialLink` (UART des Pi, gleiches Textprotokoll, braucht `pyserial`); die Firmware auf dem ESP32 setzt `protocol.py` um.

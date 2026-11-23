@@ -81,6 +81,7 @@ function render() {
   renderKV('#percept', [
     ['zuletzt gehört', s.brain.heard.word ? `${s.brain.heard.word} (${fmt(s.brain.heard.conf)})` : '–'],
     ['Geste (Webcam live)', s.live_gesture ? (s.live_gesture.label ? `${s.live_gesture.label} (${fmt(s.live_gesture.conf)})` : 'Hand ohne Geste') : 'aus'],
+    ['Knochen-Quelle', s.live_bone ? 'echte Bildverarbeitung (Server)' : 'statistisches Modell'],
     ['Distanzsensor', s.tof === null ? 'kein Echo' : fmt(s.tof) + ' m'],
     ['Knochen im Bild', s.detect ? `${fmt(deg(s.detect.bearing), 0)}°, ${fmt(s.detect.dist)} m, ${fmt(s.detect.conf)}` : 'nein'],
     ['Ziel (Schätzung)', s.target ? `(${fmt(s.target.x)} | ${fmt(s.target.y)}) m` : '–'],
@@ -210,8 +211,8 @@ function initControls() {
       '5': ['say', { word: 'KUNSTSTUECK' }], q: ['gesture', { name: 'SITZ' }], w: ['gesture', { name: 'PLATZ' }], e: ['gesture', { name: 'AUF' }],
       n: ['estop', {}], s: ['button', {}] }[k];
     if (m) { api(m[0], m[1]); e.preventDefault(); }
-    if (k === 'm' && initMic.toggle) { initMic.toggle(); e.preventDefault(); }
-    if (k === 'h' && initHand.toggle) { initHand.toggle(); e.preventDefault(); }
+    if (k === 'm' && initSources.toggleMic) { initSources.toggleMic(); e.preventDefault(); }
+    if (k === 'h' && initSources.toggleCam) { initSources.toggleCam(); e.preventDefault(); }
     if (k === ' ') { api('sim', { paused: !(snap && snap.paused) }); e.preventDefault(); }
   });
   // Tabs
@@ -529,40 +530,41 @@ function initView() {
   try { if (localStorage.getItem('view') === '3d') setView('3d'); } catch (e) { /* egal */ }
 }
 
-/* ------------------------------------------------------------------ Mikrofon (Live-Sprachbefehle) */
-function initMic() {
-  const btn = $('#btnMic'), st = $('#micStat'), hd = $('#micHeard');
-  if (!Mic.supported) { st.textContent = 'Dieser Browser hat keine Spracherkennung (Chrome/Edge verwenden).'; st.className = 'micstat bad'; btn.disabled = true; return; }
-  const toggle = () => {
-    if (Mic.on) { Mic.stop(); btn.textContent = '🎤 Mikrofon einschalten'; btn.classList.remove('live'); return; }
-    const ok = Mic.start({
-      status: (m, lvl) => { st.textContent = m; st.className = 'micstat ' + (lvl === 'info' ? '' : lvl); if (lvl === 'bad') { btn.textContent = '🎤 Mikrofon einschalten'; btn.classList.remove('live'); } },
-      heard: (t, matched, fin) => { hd.innerHTML = (matched ? '<b>' : '') + (fin ? '' : '… ') + t.replace(/</g, '&lt;') + (matched ? '</b>' : ''); },
-      word: (w, conf, text) => api('say_live', { word: w, conf, text }),
-    });
-    if (ok) { btn.textContent = '⏹ Mikrofon ausschalten'; btn.classList.add('live'); }
-  };
-  btn.onclick = toggle; initMic.toggle = toggle;
-}
+/* ------------------------------------------------------------------ Echte Erkennung: Mikrofon, Webcam, Dateien, Sim-Kamera */
+function initSources() {
+  const btnMic = $('#btnMic'), btnCam = $('#btnCam'), heard = $('#micHeard');
+  const setMicBtn = on => { btnMic.textContent = on ? '⏹ Mikrofon aus' : '🎤 Mikrofon dieses Geräts → Sprache'; btnMic.classList.toggle('live', on); };
+  const setCamBtn = on => { btnCam.textContent = on ? '⏹ Webcam aus' : '🖐 Webcam dieses Geräts → Gesten'; btnCam.classList.toggle('live', on); };
+  const fail = e => { $('#vStat').textContent = e.message || String(e); $('#vStat').className = 'micstat bad'; };
 
-/* ------------------------------------------------------------------ Webcam (Live-Gesten) */
-function initHand() {
-  const btn = $('#btnHand'), st = $('#handStat'), dbg = $('#handDebug'), lab = $('#handLabel'), prev = $('#camPrev');
-  const setBtn = on => { btn.textContent = on ? '⏹ Webcam ausschalten' : '🖐 Webcam für Gesten einschalten'; btn.classList.toggle('live', on); prev.hidden = !on; };
-  const toggle = async () => {
-    if (Hand.on) { Hand.stop(); api('gesture_live', { label: null, conf: 0 }); setBtn(false); return; }
-    btn.disabled = true; st.textContent = 'Starte Kamera …'; st.className = 'micstat';
-    const ok = await Hand.start($('#handVideo'), $('#handOverlay'), {
-      status: (m, lvl) => { st.textContent = m; st.className = 'micstat ' + (lvl === 'info' ? '' : lvl); },
-      frame: o => {
-        lab.textContent = !o.hand ? 'keine Hand' : o.label ? `${o.label} ${o.conf.toFixed(2)}` : 'Hand: –'; lab.classList.toggle('hit', !!o.label);
-        const i = o.info; dbg.textContent = i ? `Zeige ${i.idx.toFixed(2)} Mittel ${i.mid.toFixed(2)} Ring ${i.rng.toFixed(2)} Klein ${i.pnk.toFixed(2)} · hoch ${i.up.toFixed(2)} runter ${i.down.toFixed(2)} · Handfläche waagerecht ${i.palmV.toFixed(2)}` : '';
-      },
-      send: (label, conf) => api('gesture_live', { label, conf }),
-    });
-    btn.disabled = false; setBtn(!!ok);
+  Src.onVoice = r => {
+    const ev = r.events || [];
+    if (!r.text && !ev.length) return;
+    const e = ev[0];
+    heard.innerHTML = e ? (e.accepted ? `<b>${e.word}</b> (${e.conf.toFixed(2)})` : `verworfen: «${r.text}» (${e.why})`) : `«${r.text}» (kein Befehl)`;
   };
-  btn.onclick = toggle; initHand.toggle = toggle;
+  const toggleMic = async () => {
+    if (Src.micOn) { Src.micStop(); setMicBtn(false); return; }
+    try { await Src.micStart(); setMicBtn(true); heard.textContent = 'Sprich ein einzelnes Wort: HIER · BRAV · SITZ · SUCH'; } catch (e) { fail(e); setMicBtn(false); }
+  };
+  const toggleCam = async () => {
+    if (Src.mode === 'webcam') { Src.stopSource(); setCamBtn(false); return; }
+    try { await Src.webcamStart(); setCamBtn(true); } catch (e) { fail(e); setCamBtn(false); }
+  };
+  btnMic.onclick = toggleMic; btnCam.onclick = toggleCam; initSources.toggleMic = toggleMic; initSources.toggleCam = toggleCam;
+  $('#fileIn').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return; setCamBtn(false);
+    try { await Src.fileStart(f); } catch (err) { fail(err); }
+  };
+  $('#srcOverlay').onclick = ev => Src.calibrateAt(ev);
+  $('#chkSimCam').onchange = e => {
+    if (e.target.checked) {
+      if (viewMode !== '3d') setView('3d');
+      if (!Scene3D.ready) { e.target.checked = false; return; }
+      Src.simStart(dets => Scene3D.setRealDets(dets));
+    } else { Src.simStop(); Scene3D.setRealDets([]); }
+  };
+  Src.refreshStatus(); setInterval(Src.refreshStatus, 2500);
 }
 
 /* ------------------------------------------------------------------ Start */
@@ -571,4 +573,4 @@ window.addEventListener('resize', resize);
 new ResizeObserver(resize).observe(cv.parentElement);
 initControls(); buildFsm(); resize(); loadScenarios(); loadInfo();
 $('#tVoice').onclick = () => startJob('voice'); $('#tGesture').onclick = () => startJob('gesture'); $('#tMC').onclick = () => { $('#tN').value = Math.min(+$('#tN').value, 100); startJob('montecarlo'); };
-initView(); initMic(); initHand(); connect(); drawArena();
+initView(); initSources(); connect(); drawArena();

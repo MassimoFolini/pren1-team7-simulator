@@ -27,39 +27,26 @@ Das Kamerabild zeigt, was die Wahrnehmung «sieht»: **grüne Box** = erkannter 
 Der Regler «Raumlicht» macht Szene und Kamerabild dunkler, «Boden knochenfarben» färbt den Boden. Haltungen (Stand/Sitz/Platz), Räder, Schwanz und die Gesten des
 Schiedsrichters (Arm) sind animiert. Die 3D-Ansicht braucht WebGL (jeder aktuelle Browser, auch Chromium auf dem Pi 5); three.js liegt lokal im Repo (MIT-Lizenz), kein Internet nötig.
 
-## Live-Sprachbefehle mit dem Mikrofon
+## Echte Erkennung: Mikrofon, Webcam, Fotos, Video
 
-Links «🎤 Mikrofon einschalten» (Taste `M`), Browser-Berechtigung erlauben und **HIER, BRAV, SITZ, SUCH** (oder «Kunststück») sprechen.
-Das erkannte Wort geht durch dieselbe Brain-Logik wie alles andere (Konfidenzschwelle 0.6, Sperrzeit, nur im passenden Zustand). Gesten (SITZ, PLATZ, AUF)
-lassen sich nicht sprechen: dafür die Gesten-Knöpfe nutzen.
+Im linken Bereich **«Echte Erkennung (lokal auf dem Server)»**. Die Erkennung läuft auf dem Gerät, auf dem der **Server** läuft (Laptop oder Pi); der Browser liefert nur Ton und Bilder.
+Details, Installation und Grenzen: [ERKENNUNG.md](ERKENNUNG.md). Voraussetzung: `pip install -e ".[vision]"` und `python -m pren_sim fetch-models` (die Statuszeile zeigt, was fehlt).
 
-* Technik: Web Speech API (Chrome/Edge). **Achtung:** Der Browser schickt den Ton an einen **Online-Dienst** des Browser-Anbieters. Das ist nur eine Komfortfunktion des Simulators und
-  widerspricht dem Offline-Grundsatz nur für den Simulator, nicht für den Roboter (dort lokale Erkennung, z. B. Vosk).
-* Funktioniert nur auf `http://localhost` (sicherer Kontext). Vom Laptop auf den Pi per IP-Adresse blockiert der Browser das Mikrofon; dann den Browser auf dem Pi selbst nutzen.
-* Ohne Internet oder in Firefox ist die Funktion nicht verfügbar; alles andere läuft weiter.
-* Zwischenergebnisse haben oft keine echte Konfidenz; dafür wird 0.8 angenommen, bei fertigen Ergebnissen die Konfidenz des Browsers.
+| Schaltfläche | Was passiert |
+|---|---|
+| **🎤 Mikrofon dieses Geräts → Sprache** (Taste `M`) | Ton geht an **Vosk** (offline). Ein **einzelnes Wort** sprechen: HIER, BRAV, SITZ, SUCH (oder «Kunststück»). Pegelbalken und erkannte Äusserung werden angezeigt; Sätze/Gerede werden verworfen. |
+| **🖐 Webcam dieses Geräts → Gesten** (Taste `H`) | Bilder gehen an **MediaPipe** auf dem Server. AUF = Zeigefinger hoch, PLATZ = Zeigefinger runter, SITZ = offene Hand. Handpunkte und Erkennung erscheinen im Vorschaubild. |
+| **📁 Foto / Video prüfen** | Eigene Fotos/Videos auswerten (Gesten **und** Knochen). Beim Foto den Knochen **anklicken**, um die Farbe zu kalibrieren. Fotos werden nur analysiert. |
+| **Gesten in den Roboter einspeisen** | Webcam-/Video-Gesten laufen durch den Brain-Filter (5 von 8 Bildern, Konfidenz ≥ 0.6); aus = nur ansehen. |
+| **Sim-Kamera (3D) → echter Knochen-Detektor** | Das 3D-Kamerabild geht an die Bildverarbeitung; ihr Ergebnis ersetzt das statistische Knochenmodell (cyan Rahmen «CV» im Kamerabild). |
 
-## Live-Gesten mit der Webcam
-
-Links «🖐 Webcam für Gesten einschalten» (Taste `H`), Kamera-Zugriff erlauben. Gezeigt wird in die Webcam des Laptops:
-
-| Geste | Handzeichen (Aufgabenstellung Folie 6) | Regel im Code (`web/hand.js`) |
-|---|---|---|
-| **AUF** | Zeigefinger (bzw. «L») zeigt nach oben | nur Zeigefinger gestreckt, Richtung im Bild nach oben |
-| **PLATZ** | Zeigefinger zeigt zum Boden | nur Zeigefinger gestreckt, Richtung im Bild nach unten |
-| **SITZ** | Handfläche waagerecht nach oben vor der Brust | alle vier Finger gestreckt, Handfläche waagerecht (nach oben **oder unten**) |
-
-Jedes Kamerabild wird an den Simulator geschickt und läuft durch denselben Mehrheitsfilter wie die simulierten Gesten (5 von 8 Bildern, Konfidenz ≥ 0.6).
-Das Vorschaubild zeigt die erkannten Handpunkte, darunter die Messwerte der Regeln (Fingerverhältnisse, Richtung, Handfläche) zum Nachjustieren.
-
-* **Lokal:** MediaPipe Hand Landmarker läuft als WASM direkt im Browser; Modell und Bibliothek liegen in `web/vendor/mediapipe` (Apache-2.0, ca. 17 MB). Das Kamerabild wird **nicht** hochgeladen und braucht kein Internet.
-* Funktioniert nur auf `http://localhost` (sicherer Kontext), wie das Mikrofon.
-* Solange die Webcam läuft, ersetzt sie die simulierten Gestenbilder (Schiedsrichter-Knöpfe für Gesten wirken dann nicht). Webcam aus = simulierte Gesten wieder aktiv.
-* SITZ unterscheidet nicht zwischen Handfläche oben und unten. Die Regeln sind einfache Geometrie und noch nicht mit vielen Händen/Lichtverhältnissen getestet (Ersatz später durch ein trainiertes Modell möglich).
+* Mikrofon und Webcam gehören dem Gerät, auf dem der **Browser** läuft. Für die Kamera/das Mikrofon **des Pi**: `./run.sh serve --camera 0 --mic` (noch nicht an echter Hardware getestet).
+* Kamera und Mikrofon im Browser funktionieren nur auf `http://localhost` (sicherer Kontext), nicht per IP-Adresse.
+* Anzeige **Server-Rechenzeit** unter dem Bereich: ms pro Baustein (wichtig für die Pi-Beurteilung).
 
 ## Tasten
 
-`1` HIER · `2` BRAV · `3` SITZ · `4` SUCH · `5` Zusatzbefehl · `M` Mikrofon · `H` Webcam-Gesten · `Q` Geste SITZ · `W` Geste PLATZ · `E` Geste AUF · `S` Start-Taster · `N` NOT-AUS · `Leertaste` Pause.
+`1` HIER · `2` BRAV · `3` SITZ · `4` SUCH · `5` Zusatzbefehl · `M` Mikrofon · `H` Webcam · `Q` Geste SITZ · `W` Geste PLATZ · `E` Geste AUF · `S` Start-Taster · `N` NOT-AUS · `Leertaste` Pause.
 
 ## Szenarien und Tests
 

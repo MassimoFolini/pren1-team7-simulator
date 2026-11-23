@@ -38,6 +38,9 @@ Die Sensormodelle sind **keine Messergebnisse**. Sie sind so parametriert, dass 
 
 **Zu tun:** Sobald Mikrofon/Kamera vorhanden sind, Raten messen und die Modellparameter (`perception.py`) daran anpassen.
 
+**Echte Erkennung (optional, [ERKENNUNG.md](ERKENNUNG.md)):** Vosk (Sprache), MediaPipe + Regeln (Gesten) und Farbsegmentierung (Knochen) laufen auf echten Ton-/Bilddaten. Annahmen dort: Kamerahöhe 0.29 m und Neigung 8° (Distanz aus der Bildhöhe),
+Knochenfarbe des 3D-Modells (der echte Knochen ist unbekannt → kalibrieren), Befehle werden als einzelnes Wort gesprochen (Konfidenz ≥ 0.85), Gestenregeln SITZ = ≥ 3 Finger gestreckt. Getestet nur mit synthetischer Stimme, 4 Beispielfotos und Bildern der 3D-Kamera.
+
 ## D. Noch nicht entschieden (im Team klären)
 
 1. **Zusatzbefehl / Kunststück** ist nicht definiert. Im Simulator: Platzhalter «KUNSTSTUECK» (Drehung 360°, Freude, ≤ 1 min), nur per Sprache. → Kunststück festlegen (Anf. 5.13).

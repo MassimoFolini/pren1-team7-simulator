@@ -44,18 +44,20 @@
         <button class="btn cmd" data-say="SUCH" title="Taste 4">SUCH</button>
         <button class="btn cmd wide" data-say="KUNSTSTUECK" title="Taste 5">Zusatzbefehl <small>(Platzhalter)</small></button>
       </div>
-      <div class="mic">
-        <button class="btn" id="btnMic" title="Taste M">🎤 Mikrofon einschalten</button>
-        <div class="micstat" id="micStat">Sprich HIER · BRAV · SITZ · SUCH ins Mikrofon.</div>
+      <div class="mic" id="percCard">
+        <h3>Echte Erkennung <small>(lokal auf dem Server)</small></h3>
+        <div class="micstat" id="vStat">prüfe Server …</div>
+        <button class="btn" id="btnMic" title="Taste M">🎤 Mikrofon dieses Geräts → Sprache</button>
+        <div class="level"><i id="micLevel"></i></div>
         <div class="micheard mono" id="micHeard"></div>
-        <p class="hint">Nutzt die Spracherkennung des Browsers (Chrome/Edge, <b>Online-Dienst</b>, nur auf localhost). Der echte Roboter erkennt lokal.</p>
-      </div>
-      <div class="mic">
-        <button class="btn" id="btnHand" title="Taste H">🖐 Webcam für Gesten einschalten</button>
-        <div class="camprev" id="camPrev" hidden><video id="handVideo" playsinline muted></video><canvas id="handOverlay"></canvas><span class="camlabel" id="handLabel">–</span></div>
-        <div class="micstat" id="handStat">Zeige AUF, PLATZ oder SITZ vor der Webcam.</div>
-        <div class="micheard mono" id="handDebug"></div>
-        <p class="hint"><b>AUF</b> = Zeigefinger hoch · <b>PLATZ</b> = Zeigefinger nach unten · <b>SITZ</b> = flache Hand, Handfläche nach oben. Die Erkennung läuft <b>lokal</b> im Browser (kein Upload).</p>
+        <button class="btn" id="btnCam" title="Taste H">🖐 Webcam dieses Geräts → Gesten</button>
+        <label class="btn filebtn">📁 Foto / Video prüfen<input type="file" id="fileIn" accept="image/*,video/*" hidden></label>
+        <label class="tog"><input type="checkbox" id="chkInject" checked> Gesten in den Roboter einspeisen</label>
+        <label class="tog"><input type="checkbox" id="chkSimCam"> Sim-Kamera (3D) → echter Knochen-Detektor</label>
+        <div class="camprev" id="camPrev" hidden><div class="mir" id="camMir"><video id="srcVideo" playsinline muted></video><img id="srcImg" alt="" hidden><canvas id="srcOverlay"></canvas></div><span class="camlabel" id="srcLabel">–</span></div>
+        <div class="micheard mono" id="vTiming"></div>
+        <p class="hint">Mikrofon, Webcam und Dateien gehören dem Gerät, auf dem der <b>Browser</b> läuft; die Erkennung läuft auf dem Gerät, auf dem der <b>Server</b> läuft (Pi bzw. Laptop). Auf einem Pi mit eigener Kamera/eigenem Mikrofon: Server mit <code>--camera 0 --mic</code> starten.
+        Bei Fotos: Knochen anklicken = Farbe kalibrieren. Sprache: ein einzelnes Wort sprechen.</p>
       </div>
       <h3>Gesten</h3>
       <div class="btns">
@@ -202,8 +204,7 @@ confidence = 0.00</pre>
 </main>
 <script src="three.min.js"></script>
 <script src="scene3d.js"></script>
-<script src="mic.js"></script>
-<script src="hand.js"></script>
+<script src="sources.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -32,9 +32,12 @@ Weitere Befehle (jeweils `./run.sh <befehl>` bzw. `.\run.ps1 <befehl>`):
 | `test-recognition` | Erkennungsraten Sprache/Gesten nach Distanz, Lärm, Licht (Anf. 5.1–5.3, 13.2, 13.3) |
 | `montecarlo -n 100` | viele zufällige Suchläufe (Anf. 6.2, 6.4, 6.6, 3.4) |
 | `bench` | Rechenleistung messen (Pi 5 ↔ Laptop) |
+| `fetch-models` | deutsches Vosk-Sprachmodell laden (für die echte Spracherkennung) |
+| `vision-test --image a.jpg --wav b.wav` | echte Erkennung an Foto-/Audiodateien prüfen |
 | `serve --host 0.0.0.0` | im lokalen Netz erreichbar (z. B. Pi → Laptop-Browser) |
 
-Tests: `python -m unittest discover -s tests -v` (25 Tests, ca. 3 s).
+Echte Erkennung (optional): `pip install -e ".[vision]"` und `python -m pren_sim fetch-models`.
+Tests: `python -m unittest discover -s tests -v` (Simulator ohne Zusatzpakete ca. 3 s; die Tests der echten Erkennung laufen, wenn die Pakete installiert sind).
 
 ## Was der Simulator abbildet
 
@@ -55,8 +58,8 @@ Tests: `python -m unittest discover -s tests -v` (25 Tests, ca. 3 s).
   Schiedsrichter 0.5–2 m *vor* dem Gesicht, Hund startet mit dem Rücken zum Suchbereich (FAQ 9, 14; Besprechung KW41).
 * **Befehle:** Sprache HIER · BRAV · SITZ · SUCH, Gesten SITZ · PLATZ · AUF (AUF = Stand auf vier Beinen, FAQ 11), Zusatzbefehl (Kunststück, **Platzhalter**).
 * **Ablauf SUCH:** Umdrehen → Suchen → Anfahren → Berühren → **sofort melden** (FAQ 12) → Rückkehr per Odometrie → sitzen; Abbruch nach 2 min.
-* **Live-Gesten mit der Webcam** (MediaPipe lokal im Browser, offline, siehe docs/BEDIENUNG.md).
-* **3D-Ansicht + Roboter-Kamera** (three.js lokal) und **Live-Sprachbefehle über das Mikrofon** (Browser-Spracherkennung, Online-Dienst – siehe docs/BEDIENUNG.md).
+* **Echte Erkennung auf dem Server** (offline, optional): Sprache (Vosk), Gesten (MediaPipe) und Knochen (OpenCV) mit Mikrofon, Webcam, Fotos, Video oder dem Bild der Sim-Kamera – siehe [docs/ERKENNUNG.md](docs/ERKENNUNG.md).
+* **3D-Ansicht + Roboter-Kamera** (three.js lokal eingebunden, offline).
 * **Fehlerinjektion:** Störgeräusch, Licht, knochenfarbener Boden, Mikrofon/Kamera/Fühler defekt, UART getrennt, Not-Aus.
 * **Anforderungsprüfung live:** jede Prüfung trägt die Nummer der Anforderungsliste V4 (Tab «Anforderungen»).
 * **8 Szenarien** (JSON in [`scenarios/`](scenarios)): Standardlauf, Taster-Fallback, Not-Aus, Knochen am Rand, 60 dB Lärm, dunkel + knochenfarbener Boden, UART-Ausfall, Abbruch nach 2 min.

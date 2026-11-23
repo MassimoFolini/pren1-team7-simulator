@@ -116,6 +116,25 @@ class BrainConfig:
 
 
 @dataclass
+class VisionConfig:
+    """Echte Erkennung auf dem Server (optionale Pakete, siehe vision/__init__.py)."""
+    vosk_model: str = "models/vosk-model-small-de-0.15"
+    voice_min_conf: float = 0.85    # Vosk presst fremde Sätze in die Grammatik: unter dieser Konfidenz wird verworfen
+    voice_words: list = dc_field(default_factory=lambda: ["hier", "brav", "sitz", "such", "kunststück"])
+    process_width: int = 640        # Bilder werden für die Erkennung höchstens auf diese Breite verkleinert
+    cam_height: float = 0.29        # Kamerahöhe über dem Boden im Stand (m) – für die Distanz aus der Bildhöhe (Knochen liegt am Boden)
+    cam_pitch_deg: float = 8.0      # Kamera leicht nach unten geneigt
+    max_dist: float = 7.0           # weiter entfernte Blobs können kein Knochen im Suchbereich (5 m) sein
+    # Knochenfarbe (OpenCV-HSV, H 0-179): Standard passt zum Knochen im 3D-Modell; für den echten Knochen kalibrieren
+    bone_hsv_low: list = dc_field(default_factory=lambda: [8, 52, 60])
+    bone_hsv_high: list = dc_field(default_factory=lambda: [28, 180, 255])
+    min_area: float = 25.0          # Pixel bei process_width = 640 (skaliert mit der Bildbreite)
+    min_contrast: float = 70.0      # Farbabstand (BGR) zwischen Blob und Umgebung
+    min_aspect: float = 1.6
+    max_aspect: float = 8.0
+
+
+@dataclass
 class SimConfig:
     dt: float = 0.01                # Physik/Firmware-Schritt (100 Hz)
     brain_hz: float = 20.0          # Wahrnehmung + Zustandsautomat (Pi)
@@ -129,6 +148,7 @@ class Config:
     robot: RobotConfig = dc_field(default_factory=RobotConfig)
     env: EnvConfig = dc_field(default_factory=EnvConfig)
     brain: BrainConfig = dc_field(default_factory=BrainConfig)
+    vision: VisionConfig = dc_field(default_factory=VisionConfig)
     sim: SimConfig = dc_field(default_factory=SimConfig)
 
     def copy(self) -> "Config":

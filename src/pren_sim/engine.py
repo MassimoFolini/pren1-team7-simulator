@@ -81,6 +81,12 @@ class Simulation:
         if label:
             self.ref_gesture = (label, self.t + 0.6)
 
+    def bone_live(self, det: dict | None) -> None:
+        """Ergebnis der echten Knochenerkennung auf dem Kamerabild (dict aus vision.bone.detect oder None)."""
+        from .frames import Detection
+        d = None if det is None else Detection(float(det["bearing"]), float(det["dist"]), float(det["conf"]), True)
+        self.sensors.bones.inject_live(d, self.t)
+
     def press_start(self) -> None:
         self.log.add(self.t, "REFEREE", "button", "Start-Taster gedrueckt")
         if self.cfg.env.touch_taster_ok:
@@ -215,6 +221,7 @@ class Simulation:
                         "say": self.ref_say[0] if self.t < self.ref_say[1] else "",
                         "gesture": self.ref_gesture[0] if self.t < self.ref_gesture[1] else ""},
             "live_gesture": (lambda lv: None if lv is None else {"label": lv[0], "conf": round(lv[1], 2)})(self.sensors.gestures.live_state(self.t)),
+            "live_bone": self.sensors.bones.live_state(self.t) is not False,
             "tof": None if f is None or f.tof is None else round(f.tof, 3),
             "detect": None if (f is None or f.bone is None) else {"bearing": round(f.bone.bearing, 3), "dist": round(f.bone.dist, 3),
                                                                   "conf": round(f.bone.conf, 2)},

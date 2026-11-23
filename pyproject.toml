@@ -12,6 +12,7 @@ dependencies = []          # bewusst keine: nur Python-Standardbibliothek (läuf
 
 [project.optional-dependencies]
 serial = ["pyserial>=3.5"]     # echte UART-Verbindung Pi <-> Mikrocontroller (link.SerialLink)
+vision = ["numpy", "opencv-python-headless", "mediapipe", "vosk", "sounddevice"]   # echte Erkennung: Sprache, Gesten, Knochen (siehe docs/ERKENNUNG.md)
 
 [project.scripts]
 pren-sim = "pren_sim.cli:main"
@@ -20,4 +21,4 @@ pren-sim = "pren_sim.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-pren_sim = ["web/*"]
+pren_sim = ["web/*", "vision/assets/*"]

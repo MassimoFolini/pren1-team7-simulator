@@ -16,7 +16,7 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 from . import __version__
 from . import brain as B
@@ -25,6 +25,7 @@ from .config import Config
 from .engine import Simulation
 from .experiments import gesture_matrix, monte_carlo, voice_matrix
 from .scenarios import ScenarioRunner, list_scenarios, load_scenario
+from .vision.service import VisionService
 
 WEB_DIR = Path(__file__).resolve().parent / "web"
 mimetypes.add_type("text/javascript", ".mjs")
@@ -50,6 +51,41 @@ class SimHost:
         self.reset_epoch = 0
         self._thread = threading.Thread(target=self._loop, daemon=True, name="sim-loop")
         self.load_avg = 0.0
+        self.vision = VisionService(self.base_cfg)
+        self.sources: list = []
+
+    # ------------------------------------------------------------------ echte Erkennung (Bild/Ton) -> Simulation
+    def apply_vision(self, res: dict, inject: set) -> None:
+        with self.lock:
+            s = self.sim
+            if "gesture" in inject and "gesture" in res:
+                g = res["gesture"]
+                s.gesture_live(g.get("label") if g.get("hand") else None, float(g.get("conf", 0.0)))
+            if "bone" in inject and "bone" in res:
+                b = res["bone"]
+                s.bone_live(b[0] if b else None)
+
+    def apply_voice(self, r: dict) -> None:
+        with self.lock:
+            for e in r.get("events", []):
+                if e["accepted"]:
+                    self.sim.say_live(e["word"], e["conf"], e["text"])
+                else:
+                    self.sim.log.add(self.sim.t, "REFEREE", "voice_reject",
+                                     f"Sprache verworfen ({e.get('why', '')}): «{e['text']}» ({e['conf']:.2f})")
+
+    def vision_frame(self, data: bytes, q: dict) -> dict:
+        want = set(q.get("want", "gesture").split(",")) & {"gesture", "bone"}
+        inject = set(filter(None, q.get("inject", "").split(",")))
+        res = self.vision.analyze_jpeg(data, want, src=q.get("src", "cam"), video=q.get("video", "1") == "1")
+        self.apply_vision(res, inject)
+        return res
+
+    def audio_chunk(self, pcm: bytes, q: dict) -> dict:
+        r = self.vision.feed_audio(pcm)
+        if q.get("inject", "1") == "1":
+            self.apply_voice(r)
+        return r
 
     def start(self) -> None:
         self._thread.start()
@@ -216,6 +252,10 @@ def make_handler(host: SimHost):
             self.end_headers()
             self.wfile.write(data)
 
+        def _raw(self, limit: int = 8_000_000) -> bytes:
+            n = int(self.headers.get("Content-Length") or 0)
+            return self.rfile.read(min(max(n, 0), limit)) if n > 0 else b""
+
         def _body(self) -> dict:
             n = int(self.headers.get("Content-Length") or 0)
             if n <= 0:
@@ -242,6 +282,34 @@ def make_handler(host: SimHost):
                                        "platform": platform.platform(), "machine": platform.machine()})
                 if p == "/api/jobs":
                     return self._json(host.jobs)
+                if p == "/api/vision/status":
+                    st = host.vision.status()
+                    st["sources"] = [{"kind": x.kind, "source": str(x.source), "fps": round(x.fps_real, 1), "error": x.error} for x in host.sources]
+                    return self._json(st)
+                if p == "/api/vision/last.jpg":              # zuletzt analysiertes Bild einer Quelle (Fehlersuche/Kalibrierung)
+                    import cv2
+                    img = host.vision.last_img.get(parse_qs(u.query).get("src", ["cam"])[0])
+                    if img is None:
+                        return self._json({"error": "noch kein Bild"}, 404)
+                    data = cv2.imencode(".jpg", img)[1].tobytes()
+                    self.send_response(200)
+                    self.send_header("Content-Type", "image/jpeg")
+                    self.send_header("Content-Length", str(len(data)))
+                    self.end_headers()
+                    self.wfile.write(data)
+                    return
+                if p == "/api/vision/preview.jpg":
+                    srcs = [x for x in host.sources if getattr(x, "jpeg", None)]
+                    if not srcs:
+                        return self._json({"error": "keine Server-Kamera aktiv"}, 404)
+                    data = srcs[0].jpeg
+                    self.send_response(200)
+                    self.send_header("Content-Type", "image/jpeg")
+                    self.send_header("Content-Length", str(len(data)))
+                    self.send_header("Cache-Control", "no-store")
+                    self.end_headers()
+                    self.wfile.write(data)
+                    return
                 return self._static(p)
             except (BrokenPipeError, ConnectionResetError):
                 pass
@@ -288,9 +356,18 @@ def make_handler(host: SimHost):
 
         # ---- POST
         def do_POST(self):  # noqa: N802
-            p = urlparse(self.path).path
+            u = urlparse(self.path)
+            p = u.path
+            q = {k: v[0] for k, v in parse_qs(u.query).items()}
             try:
+                if p == "/api/vision/frame":
+                    return self._json(host.vision_frame(self._raw(), q))
+                if p == "/api/audio":
+                    return self._json(host.audio_chunk(self._raw(), q))
                 body = self._body()
+                if p == "/api/vision/calibrate":
+                    med = host.vision.calibrate(str(body.get("src", "cam")), float(body["x"]), float(body["y"]))
+                    return self._json({"median_hsv": med, "bone_hsv": [host.vision.vc.bone_hsv_low, host.vision.vc.bone_hsv_high]})
                 if p.startswith("/api/test/"):
                     kind = p.rsplit("/", 1)[-1]
                     if kind not in ("voice", "gesture", "montecarlo"):
@@ -305,6 +382,10 @@ def make_handler(host: SimHost):
                 self._json({"error": f"unbekannt/fehlend: {e}"}, 400)
             except (ValueError, FileNotFoundError, TypeError) as e:
                 self._json({"error": repr(e)}, 400)
+            except ImportError as e:
+                self._json({"error": f"Paket fehlt: {e}. Installation: pip install -e \".[vision]\" und python -m pren_sim fetch-models"}, 501)
+            except Exception as e:      # noqa: BLE001 - Erkennungsfehler dem Bediener melden
+                self._json({"error": repr(e)}, 500)
             except (BrokenPipeError, ConnectionResetError):
                 pass
 
@@ -312,11 +393,24 @@ def make_handler(host: SimHost):
 
 
 def serve(host_addr: str = "127.0.0.1", port: int = 8080, seed: int | None = None, speed: float = 1.0,
-          scenario_dir: str | None = None, config_path: str | None = None, open_browser: bool = False) -> None:
+          scenario_dir: str | None = None, config_path: str | None = None, open_browser: bool = False,
+          camera: str | None = None, video: str | None = None, mic: bool = False, inject: str = "gesture") -> None:
     cfg = Config.load(config_path) if config_path else Config()
     host = SimHost(cfg, seed, scenario_dir)
     host.speed = speed
     host.start()
+    from .vision.sources import CaptureSource, MicSource
+    want = ("gesture", "bone")
+    inj = tuple(x for x in inject.split(",") if x)
+    if camera is not None:
+        host.sources.append(CaptureSource(host, "camera", camera, want=want, inject=inj))
+    if video:
+        host.sources.append(CaptureSource(host, "video", video, want=want, inject=inj))
+    if mic:
+        host.sources.append(MicSource(host))
+    for src in host.sources:
+        src.start()
+        print(f"Server-Quelle gestartet: {src.kind} {src.source}", flush=True)
     httpd = ThreadingHTTPServer((host_addr, port), make_handler(host))
     httpd.daemon_threads = True
     url = f"http://{'localhost' if host_addr in ('0.0.0.0', '127.0.0.1') else host_addr}:{port}/"

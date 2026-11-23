@@ -175,6 +175,13 @@ tr.k-state td:last-child { color: var(--fg); } tr.k-run_complete td:last-child {
 .micheard { margin-top: 4px; min-height: 1.4em; font-size: 12px; }
 .micheard b { color: var(--ok); }
 .camprev { position: relative; margin-top: 8px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); background: #000; aspect-ratio: 4 / 3; }
-.camprev video, .camprev canvas { position: absolute; inset: 0; width: 100%; height: 100%; transform: scaleX(-1); object-fit: cover; }
+.camprev .mir { position: absolute; inset: 0; }
+.camprev .mir.flip { transform: scaleX(-1); }
+.camprev video, .camprev img, .camprev canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.camprev canvas { cursor: crosshair; }
+.level { height: 5px; border-radius: 3px; background: var(--panel-2); border: 1px solid var(--line); margin-top: 6px; overflow: hidden; }
+.level i { display: block; height: 100%; width: 0; background: var(--ok); transition: width .08s; }
+.filebtn { display: block; text-align: center; margin-top: 6px; cursor: pointer; }
+.mic .btn { margin-top: 6px; } .mic h3 { margin-top: 2px; } .mic h3 small { font-weight: 400; }
 .camlabel { position: absolute; left: 6px; top: 6px; padding: 2px 9px; border-radius: 99px; background: rgba(0,0,0,.65); color: #fff; font: 700 13px var(--mono); }
 .camlabel.hit { background: var(--ok); color: #04210f; }

@@ -80,7 +80,56 @@ def cmd_bench(a) -> int:
 
 def cmd_serve(a) -> int:
     from .server import serve
-    serve(a.host, a.port, a.seed, a.speed, a.dir, a.config, a.open)
+    serve(a.host, a.port, a.seed, a.speed, a.dir, a.config, a.open, a.camera, a.video, a.mic, a.inject)
+    return 0
+
+
+def cmd_fetch_models(a) -> int:
+    """Deutsches Vosk-Modell (ca. 45 MB, Apache-2.0) nach models/ laden."""
+    import io
+    import urllib.request
+    import zipfile
+    from .vision.service import ROOT
+    dest = ROOT / "models"
+    name = "vosk-model-small-de-0.15"
+    if (dest / name).is_dir():
+        print(f"Modell schon vorhanden: {dest / name}")
+        return 0
+    url = f"https://alphacephei.com/vosk/models/{name}.zip"
+    print(f"Lade {url} (ca. 45 MB) …", flush=True)
+    data = urllib.request.urlopen(url, timeout=120).read()
+    dest.mkdir(exist_ok=True)
+    zipfile.ZipFile(io.BytesIO(data)).extractall(dest)
+    print(f"Fertig: {dest / name}")
+    return 0
+
+
+def cmd_vision_test(a) -> int:
+    """Erkennung an Bild-/Audiodateien prüfen: --image foto.jpg [--gesture] [--bone] | --wav aufnahme.wav"""
+    import json as _json
+    from .config import Config
+    from .vision.service import VisionService
+    v = VisionService(Config())
+    for f in a.image or []:
+        import cv2
+        img = cv2.imread(f)
+        if img is None:
+            print(f"{f}: nicht lesbar")
+            continue
+        want = set(a.want.split(","))
+        res = v.analyze(img, want, src="cli", video=False)
+        g = res.get("gesture")
+        if g:
+            print(f"{f}: Geste {g.get('label')} (conf {g.get('conf', 0):.2f}) Hand={g.get('hand')}")
+        for b in res.get("bone", []):
+            print(f"{f}: Knochen conf {b['conf']:.2f} Distanz {b['dist']:.2f} m Peilung {b['bearing'] * 57.3:.1f}°")
+    for f in a.wav or []:
+        import wave
+        w = wave.open(f)
+        pcm = w.readframes(w.getnframes())
+        r = v.feed_audio(pcm)
+        r2 = v._voice.rec.FinalResult()
+        print(f"{f}: {r['events'] or _json.loads(r2)}")
     return 0
 
 
@@ -104,7 +153,20 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--dir", default=None, help="Ordner mit Szenario-JSON")
     s.add_argument("--config", default=None, help="JSON mit Konfigurationswerten")
     s.add_argument("--open", action="store_true", help="Browser öffnen")
+    s.add_argument("--camera", default=None, help="Kamera AM SERVER nutzen (Index, z. B. 0 = Pi-/USB-Kamera) statt der Browser-Kamera")
+    s.add_argument("--video", default=None, help="Videodatei als Kamerabild verwenden (Schleife)")
+    s.add_argument("--mic", action="store_true", help="Mikrofon AM SERVER nutzen (sounddevice, Vosk)")
+    s.add_argument("--inject", default="gesture", help="welche Ergebnisse der Server-Quelle in den Roboter gehen: gesture,bone")
     s.set_defaults(fn=cmd_serve)
+
+    s = sub.add_parser("fetch-models", help="deutsches Vosk-Modell herunterladen (ca. 45 MB)")
+    s.set_defaults(fn=cmd_fetch_models)
+
+    s = sub.add_parser("vision-test", help="echte Erkennung an Foto-/Audiodateien prüfen")
+    s.add_argument("--image", nargs="*")
+    s.add_argument("--want", default="gesture,bone")
+    s.add_argument("--wav", nargs="*")
+    s.set_defaults(fn=cmd_vision_test)
 
     s = sub.add_parser("run", help="Szenario(en) ohne Oberfläche durchlaufen lassen")
     s.add_argument("scenario", nargs="?")

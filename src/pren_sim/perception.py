@@ -156,6 +156,16 @@ class BoneDetector:
 
     def __init__(self, cfg: Config, rng: random.Random, world: World):
         self.cfg, self.rng, self.world = cfg, rng, world
+        self._live: tuple[Detection | None, float] | None = None
+
+    def inject_live(self, det: Detection | None, now: float) -> None:
+        """Echte Bildverarbeitung (vision/bone.py) auf dem Kamerabild: ersetzt das statistische Modell, solange Ergebnisse eintreffen."""
+        self._live = (det, now)
+
+    def live_state(self, now: float):
+        if self._live and now - self._live[1] < 0.6:
+            return self._live[0]
+        return False        # False = kein Live-Betrieb, None = Live ohne Treffer
 
     def p_detect(self, dist: float) -> float:
         env = self.cfg.env
@@ -168,6 +178,9 @@ class BoneDetector:
         env, rob = self.cfg.env, self.cfg.robot
         if not env.camera_ok:
             return None
+        lv = self.live_state(now)
+        if lv is not False:
+            return lv
         rng = self.rng
         bearing, dist = self.world.bone_view()
         half = math.radians(rob.camera_fov_deg) / 2

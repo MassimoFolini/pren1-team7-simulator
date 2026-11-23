@@ -49,7 +49,18 @@ Zum Vergleich auf dem Laptop und auf dem Pi ausführen und die Ergebnisse hier e
 Erwartung (Schätzung, nicht gemessen): Der Simulator selbst ist leicht (bei 1× deutlich unter 5 % eines Kerns). Die eigentliche Last am Roboter entsteht durch die
 **echten Erkennungs-Bausteine** – deshalb der nächste Schritt.
 
-### Echte Erkennung messen (noch ungetestet)
+### Echte Erkennung auf dem Pi
+
+Die echte Erkennung (Vosk, MediaPipe, OpenCV; siehe [ERKENNUNG.md](ERKENNUNG.md)) läuft **auf dem Pi**, sobald der Server dort läuft – die Oberfläche (Laptop-Browser) schickt Ton/Bilder hin.
+Kamera/Mikrofon **des Pi** nutzt der Server mit `./run.sh serve --camera 0 --mic`. Die Anzeige «Server-Rechenzeit» im Bereich «Echte Erkennung» (oder `GET /api/vision/status`) zeigt ms je Baustein; diese Werte hier eintragen:
+
+| Baustein | Laptop (Entwicklung) | Raspberry Pi 5 |
+|---|---|---|
+| Handerkennung MediaPipe (Einzelbild) | ca. 25–40 ms | noch zu messen |
+| Knochen OpenCV (640×480) | ca. 2–6 ms | noch zu messen |
+| Sprache Vosk (je 0.3 s Ton) | ca. 25 ms | noch zu messen |
+
+### Eigene Inferenz-Messung (noch ungetestet)
 
 `tools/pi_inference_bench.py` misst die Rechenzeit der in MS2 vorgesehenen Bausteine, sobald die Bibliotheken auf dem Pi installiert sind:
 

@@ -210,7 +210,7 @@ const Scene3D = (() => {
   }
 
   function update(s, from, o, dt) {
-    const k = 1 - Math.exp(-dt * 22), r = s.robot;
+    const k = o.exact ? 1 : 1 - Math.exp(-dt * 22), r = s.robot;   // exact: ohne Glättung (Messungen)
     if (!sm || Math.hypot(sm.x - r.x, sm.y - r.y) > 1.0) sm = { x: r.x, y: r.y, th: r.th, pl: r.phi_l, pr: r.phi_r };
     sm.x = lerp(sm.x, r.x, k); sm.y = lerp(sm.y, r.y, k); sm.th = angLerp(sm.th, r.th, k); sm.pl = lerp(sm.pl, r.phi_l, k); sm.pr = lerp(sm.pr, r.phi_r, k);
     R.root.position.set(sm.x, 0, -sm.y); R.root.rotation.y = sm.th;
@@ -284,11 +284,27 @@ const Scene3D = (() => {
       withoutLabels(() => renderer.render(scene, camRobot)); renderer.setScissorTest(false);
     }
     drawHud(s, rect);
+    return rect;
+  }
+
+  // Bild der Roboter-Kamera als JPEG (für den echten Detektor auf dem Server). Wird direkt nach dem Rendern aus dem Canvas kopiert.
+  let capReq = null, realDets = [];
+  function captureCamera(w = 320) {
+    return new Promise(resolve => { capReq = { w, resolve }; setTimeout(() => { if (capReq && capReq.resolve === resolve) { capReq = null; resolve(null); } }, 1500); });
+  }
+  function setRealDets(d) { realDets = d || []; }
+  function doCapture(rect) {
+    const pr = renderer.getPixelRatio(), w = capReq.w, h = Math.round(w * 0.75);
+    const c = doCapture.c || (doCapture.c = document.createElement('canvas')); c.width = w; c.height = h;
+    c.getContext('2d').drawImage(canvas, rect.x * pr, rect.y * pr, rect.w * pr, rect.h * pr, 0, 0, w, h);
+    const r = capReq; capReq = null;
+    c.toBlob(b => r.resolve(b), 'image/jpeg', 0.9);
   }
 
   // Beschriftungen gehören nicht ins Kamerabild (die Kamera sieht keine Schilder)
   function withoutLabels(fn) {
-    const ls = [R.lab, ref.name, ref.bubble, bone.lab], vis = ls.map(l => l.visible);
+    // Beschriftungen UND Hilfsgrafiken (Suchring, Distanzstrahl, Zielring, Sichtfeld, Spuren) sind nicht Teil des Kamerabilds
+    const ls = [R.lab, ref.name, ref.bubble, bone.lab, bone.pulse, tofLine, detLine, targetRing, fovMesh, trailT, trailO, ghost], vis = ls.map(l => l.visible);
     ls.forEach(l => { l.visible = false; }); fn(); ls.forEach((l, i) => { l.visible = vis[i]; });
   }
 
@@ -317,6 +333,13 @@ const Scene3D = (() => {
         const t = `Knochen ${s.detect.conf.toFixed(2)} · ${s.detect.dist.toFixed(1)} m`, tw = g.measureText(t).width + 8;
         g.fillRect(pd.x - wpx / 2, pd.y - hpx / 2 - 15, tw, 15); g.fillStyle = '#04210f'; g.fillText(t, pd.x - wpx / 2 + 4, pd.y - hpx / 2 - 4);
       }
+      for (const d of realDets) {                                 // echter Detektor (OpenCV auf dem Kamerabild, Server): cyan
+        const bx = rect.x + d.bbox[0] * rect.w, by = rect.y + d.bbox[1] * rect.h, bw = d.bbox[2] * rect.w, bh = d.bbox[3] * rect.h;
+        g.strokeStyle = '#3cc8ff'; g.lineWidth = 2; g.strokeRect(bx - 2, by - 2, bw + 4, bh + 4);
+        g.fillStyle = '#3cc8ff'; g.font = 'bold 11px system-ui,sans-serif'; g.textAlign = 'left';
+        const t = `CV ${d.conf.toFixed(2)} · ${d.dist.toFixed(1)} m`, tw = g.measureText(t).width + 8;
+        g.fillRect(bx - 2, by + bh + 4, tw, 15); g.fillStyle = '#03212e'; g.fillText(t, bx + 2, by + bh + 15);
+      }
       g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 1;                // Fadenkreuz
       const cx = rect.x + rect.w / 2, cy = rect.y + rect.h / 2; g.beginPath(); g.moveTo(cx - 10, cy); g.lineTo(cx + 10, cy); g.moveTo(cx, cy - 10); g.lineTo(cx, cy + 10); g.stroke();
     } else {
@@ -333,8 +356,10 @@ const Scene3D = (() => {
   function frame(s, from, o) {
     if (!inited || !s) return;
     const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000); last = now;
-    update(s, from, o, dt); render(s, o);
+    update(s, from, o, dt);
+    const rect = render(s, o);
+    if (capReq) doCapture(rect);
   }
   function setMode(m) { mode = m; if (m === 'orbit') orbit.az = orbit.az; }
-  return { init, resize, frame, setMode, get mode() { return mode; } };
+  return { init, resize, frame, setMode, captureCamera, setRealDets, get mode() { return mode; }, get ready() { return inited; } };
 })();
