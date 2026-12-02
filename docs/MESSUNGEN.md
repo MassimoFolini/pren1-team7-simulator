@@ -16,15 +16,32 @@ die Kontaktbögen zeigen die Testperson und werden deshalb **nicht** eingecheckt
 | Sprachmodell | vosk-model-small-de-0.15, Grammatik `hier, brav, sitz, such, kunststück, [unk]`, Schwelle 0.85 |
 | Kühlung | Temperatur nach ca. 4 min Auswertung 75.9 °C, keine Drosselung (`get_throttled = 0x0`) |
 
-## Testaufnahmen (27.11.2026)
+## Live-Test mit der Pi-Hardware (27.11.2026, Campus)
 
-Eine Testperson, Innenraum. Aufnahmegerät: **im Team nachtragen**. Licht, Lärm und Distanz wurden **nicht gemessen**.
+Aufbau: Raspberry Pi 4 mit der Pi-Kamera (Camera Module 3), die auch für den Roboter vorgesehen ist, und dem Knochen; Start mit `./pi-live.sh`,
+Anzeige der Ergebnisse auf `live.html` im Browser des Laptops. Die Live-Seite speichert nichts – es gibt deshalb **keine Messwerte, nur die Beobachtungen des Teams**:
+
+| Teilfunktion | Beobachtung (Team) |
+|---|---|
+| Gesten | funktionierten **fehlerfrei**, ohne spürbare Verzögerung |
+| Knochen | wurde **grundsätzlich erkannt**, Rechenleistung ausreichend; aber **Fehlerkennungen** (andere Gegenstände als Knochen erkannt) und **keine Erkennung bei ungünstigen Winkeln** → Erkennung für den Roboter weiter optimieren |
+| Sprache | Mikrofon am Pi nicht getestet |
+
+Die Beobachtungen passen zu den Auswertungen der Aufnahmen unten (Gesten sicher, Knochen mit Fehldetektionen). Zur Verzögerung: Bei ca. 7 Bildern/s (Pi 4) und
+dem Brain-Filter 5 von 8 Bildern dauert es ca. 0.7–1 s bis zum Befehl – das deckt sich mit «keine spürbare Verzögerung» und dem Kriterium Latenz ≤ 1 s (K2);
+das Kriterium Bildrate ≥ 10 Bilder/s ist formal trotzdem nicht erfüllt.
+
+## Testaufnahmen
+
+Eine Testperson, Innenraum. Licht und Lärm wurden **nicht gemessen**. Die Aufnahmen stammen **nicht** von der Pi-Kamera (Metadaten der Dateien);
+der Pi hat sie nur ausgewertet. Mikrofon: Laptop-/Handymikrofon, nicht das spätere Mikrofon-Array – Tests mit Distanz und Lärm sind deshalb erst mit dem
+endgültigen Mikrofon aussagekräftig.
 
 | Datei | Inhalt | Länge |
 |---|---|---|
-| `Wortbefehl-Test.m4a` | Einzelwörter HIER/BRAV/SITZ/SUCH und KUNSTSTÜCK, danach Wortketten (sollen verworfen werden) | 151 s |
-| `Gestenerkennung-Test.mp4` | Gesten AUF, PLATZ, SITZ, je einzeln gezeigt (1920×1080, 30 fps) | 74 s |
-| `Objekterkennung-Test.mp4` | Kamera von Hand über einen Raum mit Knochen geführt (Hochformat, um 90° gedreht) | 28 s |
+| `Wortbefehl-Test.m4a` (27.11.) | Einzelwörter HIER/BRAV/SITZ/SUCH und KUNSTSTÜCK, danach Wortketten (sollen verworfen werden) | 151 s |
+| `Gestenerkennung-Test.mp4` (27.11.) | Gesten AUF, PLATZ, SITZ, je einzeln gezeigt (1920×1080, 30 fps) | 74 s |
+| `Objekterkennung-Test.mp4` | 20.11.2026, Android-Handy: Kamera von Hand über einen Raum mit Knochen geführt (Hochformat, um 90° gedreht) | 28 s |
 
 Ausgewertet wurde zweimal: **27.11.** mit dem damaligen Stand und **02.12.** mit dem Stand nach den Anpassungen vom 27.11.
 (Gesten: Zeigefinger bei PLATZ; Sprache: Nachprüfung unsicherer Einzelwörter und Pause vor dem Befehl).
@@ -80,9 +97,11 @@ Die Farbe des echten Knochens ist noch nicht kalibriert (Standardwerte passen zu
 ## Folgerungen
 
 * **Sprache:** Machbar auf dem Pi 4 (Echtzeitfaktor ≈ 0.1); für Anf. 5.3/13.3 fehlen Messungen mit Distanz, Lärm und weiteren Personen.
-* **Gesten:** AUF und SITZ zuverlässig, PLATZ verbessert, aber noch nicht sicher. Die Rechenzeit ist auf dem Pi 4 der Engpass (ca. 7 Bilder/s, Kriterium 10–15).
+* **Gesten:** Live mit der Pi-Kamera fehlerfrei (Beobachtung Team); in der Aufnahme AUF und SITZ zuverlässig, PLATZ verbessert, aber noch nicht sicher. Die Rechenzeit ist auf dem Pi 4 der Engpass (ca. 7 Bilder/s, Kriterium 10–15).
   Möglichkeiten: Pi 5 (laut Hersteller 2–3× schneller), kleineres Eingangsbild, Hand nur in jedem 2. Bild suchen. → Beitrag zum offenen Punkt «Pi 4 vs. Pi 5».
-* **Knochen:** Rechenzeit unkritisch (31 ms). Für eine aussagekräftige Messung (Testkonzept K3) die Kamera in Roboterhöhe fest montieren, den echten Knochen
+* **Knochen:** Rechenzeit unkritisch (31 ms, live ausreichend). Live und in der Aufnahme Fehlerkennungen anderer Gegenstände und Ausfälle bei ungünstigen Winkeln
+  → für den Roboter optimieren (z. B. Farbbereich mit dem echten Knochen kalibrieren, Form-/Kontrastfilter verschärfen, mehrere Bilder bestätigen, langfristig
+  trainierter Objektdetektor aus MS2). Für eine aussagekräftige Messung (Testkonzept K3) die Kamera in Roboterhöhe fest montieren, den echten Knochen
   kalibrieren und Distanzen 0.5–5 m mit bekannter Lage aufnehmen.
 
 ## Nächste Messungen (Vorschlag)
