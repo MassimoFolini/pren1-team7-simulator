@@ -35,7 +35,8 @@ Status: `GET /api/vision/status` bzw. Anzeige im Bereich «Echte Erkennung».
 
 ## Sprache (Vosk)
 
-* Grammatik: `hier, brav, sitz, such, kunststück, [unk]` (wie in MS2 vorgesehen). Das Brain-Wort für das Kunststück ist der Platzhalter `KUNSTSTUECK`.
+* Grammatik: `hier, brav, sitz, such, pinkel, [unk]` (wie in MS2 vorgesehen, Zusatzbefehl seit 20.11.2026 PINKEL). «pinkel» ist im kleinen deutschen Modell enthalten;
+  synthetische Stimme: PINKEL mit Konfidenz 1.0 erkannt, das frühere Wort «Kunststück» löst nichts mehr aus (Pi 4, 02.12.2026).
 * **Der Schiedsrichter spricht ein einzelnes Wort.** Vosk presst bei enger Grammatik auch Sätze in die Wörter («Das ist sehr brav von dir» → «sitz hier brav hier»).
   Deshalb zählt nur eine Äusserung, die aus **genau einem** Befehlswort besteht, mit Konfidenz ≥ 0.85 (`vision.voice_min_conf`). Alles andere wird im Protokoll als
   «Sprache verworfen» angezeigt.

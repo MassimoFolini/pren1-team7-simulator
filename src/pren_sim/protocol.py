@@ -10,8 +10,8 @@ from __future__ import annotations
 # --- SBC -> MCU -------------------------------------------------------------
 CMD_DRIVE = "DRIVE"            # DRIVE <v m/s> <w rad/s>
 CMD_STOP = "STOP"              # Raeder anhalten (kein Latch)
-CMD_POSE = "POSE"              # POSE STAND|SITZ|PLATZ
-CMD_SHOW = "SHOW"              # SHOW HAPPY|SPIN|TAIL (Ausdruck: Schwanz/Ohren/Augen)
+CMD_POSE = "POSE"              # POSE STAND|SITZ|PLATZ|PINKEL (PINKEL nur aus STAND: Gewicht nach vorne, Hinterbein heben)
+CMD_SHOW = "SHOW"              # SHOW HAPPY|SPIN|TAIL|PEE (Ausdruck: Schwanz/Ohren/Augen; PEE = Plätschergeräusch + gelbes Licht)
 CMD_PING = "PING"              # Lebenszeichen
 CMD_ESTOP = "ESTOP"            # Software-Not-Aus (Latch)
 CMD_ESTOP_RESET = "ESTOP_RESET"
@@ -19,14 +19,14 @@ CMD_ODOM_RESET = "ODOM_RESET"  # Odometrie auf Startpose setzen
 
 # --- MCU -> SBC -------------------------------------------------------------
 MSG_ODOM = "ODOM"              # ODOM <x> <y> <th> <v> <w>
-MSG_POSE = "POSE"              # POSE <STAND|SITZ|PLATZ|MOVING> <DONE|BUSY>
+MSG_POSE = "POSE"              # POSE <STAND|SITZ|PLATZ|PINKEL|MOVING> <DONE|BUSY>
 MSG_BAT = "BAT"                # BAT <soc 0..1> <wh_used>
 MSG_EVT = "EVT"                # EVT TOUCH | ESTOP <hw|sw> | ESTOP_CLEARED | BTN_START | WDG
 MSG_ERR = "ERR"                # ERR <code> [text]
 MSG_PONG = "PONG"
 
-POSES = ("STAND", "SITZ", "PLATZ")
-SHOWS = ("HAPPY", "SPIN", "TAIL")
+POSES = ("STAND", "SITZ", "PLATZ", "PINKEL")
+SHOWS = ("HAPPY", "SPIN", "TAIL", "PEE")
 
 
 def fmt_drive(v: float, w: float) -> str:

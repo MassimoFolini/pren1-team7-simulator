@@ -43,7 +43,9 @@ Knochenfarbe des 3D-Modells (der echte Knochen ist unbekannt → kalibrieren), B
 
 ## D. Noch nicht entschieden (im Team klären)
 
-1. **Zusatzbefehl / Kunststück** ist nicht definiert. Im Simulator: Platzhalter «KUNSTSTUECK» (Drehung 360°, Freude, ≤ 1 min), nur per Sprache. → Kunststück festlegen (Anf. 5.13).
+1. ~~Zusatzbefehl / Kunststück~~ **entschieden 20.11.2026: PINKEL** – Hund hebt ein Hinterbein und «pinkelt» (nur Geräusch und Licht, keine Flüssigkeit, Anf. 7.3), nur per Sprache.
+   Annahmen im Simulator: Bein nur aus dem Stand heben (MCU lehnt `POSE PINKEL` sonst ab, Kippsicherheit), Haltungswechsel 1.5 s (`robot.t_pinkel`), Bein 3 s oben (`brain.pee_hold_s`),
+   Gewicht dabei leicht nach vorne; der Roboter fährt nicht. Offen: Kippsicherheit auf 1 Hinterrad + 2 Kugelrollen und Servo-Momente rechnen (Checkliste B4).
 2. **Spielfeld** (Klebeband, Material, Pylonen) ist laut Betreuer noch nicht definiert; der Roboter nutzt es deshalb **nicht** (Rückkehr nur per Odometrie).
 3. **Abweichungen vom Zustandsdiagramm** (siehe [ARCHITEKTUR.md](ARCHITEKTUR.md)): Timeout über RUECKKEHR, Reset → BEREIT, Fehlerpfad Verbindungsverlust.
 4. **Fahren rückwärts** ist nicht vorgesehen («Hund bewegt sich vorwärts»); beim Rückzug vom Knochen dreht der Roboter auf der Stelle (die Nase kann den Knochen dabei streifen).

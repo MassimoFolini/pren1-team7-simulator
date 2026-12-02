@@ -69,13 +69,15 @@ class Mcu:
                 self._err("ESTOP", "gesperrt")
             elif tgt not in P.POSES:
                 self._err("ARG", tgt)
+            elif tgt == "PINKEL" and (self.plant.pose != "STAND" or self.plant.pose_busy):
+                self._err("POSE", "PINKEL nur aus dem Stand")        # Kippsicherheit: Bein nur aus der stabilen Standhaltung heben
             elif abs(self.ov) > 0.03 or abs(self.ow) > 0.15:
                 self._err("MOVING", "erst anhalten")
             else:
                 self.plant.set_pose(tgt)
         elif cmd == P.CMD_SHOW and a:
             name = a[0].upper()
-            dur = {"HAPPY": 2.5, "TAIL": 1.5, "SPIN": 1.0}.get(name, 1.0)
+            dur = {"HAPPY": 2.5, "TAIL": 1.5, "SPIN": 1.0, "PEE": self.cfg.brain.pee_hold_s}.get(name, 1.0)
             self.plant.start_show(name, dur, now)
         elif cmd == P.CMD_ESTOP:
             self._latch("sw")

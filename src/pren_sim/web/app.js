@@ -65,7 +65,7 @@ function render() {
 
   const b = s.brain, st = b.state;
   const sb = $('#stateBadge'); sb.textContent = st; sb.classList.toggle('estop', st === 'NOT_AUS');
-  $('#poseBadge').textContent = 'Haltung: ' + ({ STAND: 'Stand (AUF)', SITZ: 'Sitz', PLATZ: 'Platz', MOVING: 'Wechsel …' }[s.robot.pose] || s.robot.pose);
+  $('#poseBadge').textContent = 'Haltung: ' + ({ STAND: 'Stand (AUF)', SITZ: 'Sitz', PLATZ: 'Platz', PINKEL: 'Bein gehoben (PINKEL)', MOVING: 'Wechsel …' }[s.robot.pose] || s.robot.pose);
   const ob = $('#outBadge');
   if (b.output && s.t - b.output.t < 2.5 && b.output.t >= 0) { ob.hidden = false; ob.textContent = `♪ ${b.output.sound} · LED ${b.output.led} · Augen ${b.output.eyes}`; } else ob.hidden = true;
   const bn = $('#banner');
@@ -128,7 +128,7 @@ const FSM_EDGES = [
   ['INIT', 'BEREIT', 'Selbsttest'], ['BEREIT', 'PLATZ', 'Geste PLATZ'], ['PLATZ', 'BEREIT', 'AUF / SITZ'],
   ['BEREIT', 'HIER', 'HIER'], ['HIER', 'BEREIT', 'am Ziel'], ['BEREIT', 'DREHEN', 'SUCH'], ['DREHEN', 'SUCHEN'],
   ['SUCHEN', 'ANFAHREN', 'Knochen'], ['ANFAHREN', 'FUND_MELDEN', 'berührt'], ['FUND_MELDEN', 'RUECKKEHR'],
-  ['RUECKKEHR', 'BEREIT', 'sitzen'], ['BEREIT', 'KUNSTSTUECK', 'Zusatz'], ['KUNSTSTUECK', 'BEREIT'],
+  ['RUECKKEHR', 'BEREIT', 'sitzen'], ['BEREIT', 'KUNSTSTUECK', 'PINKEL'], ['KUNSTSTUECK', 'BEREIT'],
   ['ANFAHREN', 'SUCHEN', 'verloren'], ['NOT_AUS', 'BEREIT', 'Reset'],
 ];
 function buildFsm() {
@@ -208,7 +208,7 @@ function initControls() {
     if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && e.target.type !== 'range' && e.target.type !== 'checkbox') return;
     const k = e.key.toLowerCase();
     const m = { '1': ['say', { word: 'HIER' }], '2': ['say', { word: 'BRAV' }], '3': ['say', { word: 'SITZ' }], '4': ['say', { word: 'SUCH' }],
-      '5': ['say', { word: 'KUNSTSTUECK' }], q: ['gesture', { name: 'SITZ' }], w: ['gesture', { name: 'PLATZ' }], e: ['gesture', { name: 'AUF' }],
+      '5': ['say', { word: 'PINKEL' }], q: ['gesture', { name: 'SITZ' }], w: ['gesture', { name: 'PLATZ' }], e: ['gesture', { name: 'AUF' }],
       n: ['estop', {}], s: ['button', {}] }[k];
     if (m) { api(m[0], m[1]); e.preventDefault(); }
     if (k === 'm' && initSources.toggleMic) { initSources.toggleMic(); e.preventDefault(); }
@@ -332,7 +332,7 @@ async function loadInfo() {
   <h3>Wichtige Annahmen (siehe docs/ANNAHMEN.md)</h3><ul>
   <li>Suchsegment: Scheitel im Startfeld, Achse +x, 30°, 5 m. Hund startet mit dem Rücken zum Suchbereich (FAQ 9), Schiedsrichter 0.5–2 m <i>vor</i> dem Gesicht (FAQ 14).</li>
   <li>Erkennungsmodelle (Sprache, Geste, Knochen) sind parametrische Platzhalter, bis echte Messungen mit Mikrofon/Kamera vorliegen.</li>
-  <li>Das <b>Kunststück</b> (Zusatzbefehl) ist noch nicht definiert – hier nur ein Platzhalter (Drehung + Freude, ≤ 1 Min).</li>
+  <li><b>Kunststück PINKEL</b> (Zusatzbefehl, Team-Entscheid 20.11.): Gewicht nach vorne, ein Hinterbein nach hinten/oben heben, Plätschergeräusch und gelbes Licht – keine Flüssigkeit (Anf. 7.3), ≤ 1 Min.</li>
   <li>Akku-, Antriebs- und Zeitwerte sind Schätzungen (38.4 Wh, 41 cm Länge, 17 cm Spur, Haltungswechsel 1.2–1.8 s).</li></ul>
   <h3>Bedienung</h3><ul><li>Tasten: <code>1–5</code> Sprache, <code>Q W E</code> Gesten, <code>S</code> Start-Taster, <code>N</code> Not-Aus, <code>Leertaste</code> Pause.</li>
   <li>Knochen und Schiedsrichter im Spielfeld ziehen; Doppelklick setzt den Knochen.</li></ul>
@@ -450,7 +450,10 @@ function drawRobot(s) {
     ctx.fillStyle = '#ddd'; const m = ((phi * wr) % (wr * 2)); ctx.fillRect(-wr + (m + wr * 2) % (wr * 2) - 1, -side * wl - 3, 2, 6);
   }
   // Körper (Haltung: Länge/Farbe)
-  const col = { STAND: css('--robot'), SITZ: '#c98a14', PLATZ: '#3b78b8', MOVING: '#8a8f94' }[r.pose] || css('--robot');
+  const col = { STAND: css('--robot'), SITZ: '#c98a14', PLATZ: '#3b78b8', PINKEL: '#b59a00', MOVING: '#8a8f94' }[r.pose] || css('--robot');
+  if (r.show === 'PEE' && Math.floor(performance.now() / 250) % 2 === 0) {                        // PINKEL: gelbes Licht am Heck (keine Flüssigkeit)
+    ctx.fillStyle = 'rgba(255, 214, 0, .55)'; ctx.beginPath(); ctx.arc(-d.length * S / 2 - 0.04 * S, 0, 0.07 * S, 0, 7); ctx.fill();
+  }
   const Lb = d.length * S, Wb = d.width * S;
   ctx.fillStyle = col; ctx.globalAlpha = .92; ctx.beginPath(); ctx.roundRect(-Lb / 2 + 0.02 * S, -Wb / 2, Lb - 0.06 * S, Wb, Wb / 3); ctx.fill(); ctx.globalAlpha = 1;
   ctx.fillStyle = col; ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 1;                      // Kopf
@@ -474,22 +477,26 @@ function drawRobot(s) {
 
 /* Seitenansicht der Haltung */
 const sideCv = $('#side'), sctx = sideCv.getContext('2d');
-const POSES = { STAND: { h: 1, tilt: 0, fl: 1, rl: 1 }, SITZ: { h: .72, tilt: -.45, fl: 1, rl: .3 }, PLATZ: { h: .3, tilt: 0, fl: .22, rl: .22 } };
+const POSES = { STAND: { h: 1, tilt: 0, fl: 1, rl: 1, lift: 0 }, SITZ: { h: .72, tilt: -.45, fl: 1, rl: .3, lift: 0 }, PLATZ: { h: .3, tilt: 0, fl: .22, rl: .22, lift: 0 },
+  PINKEL: { h: 1, tilt: 0, fl: .93, rl: 1, lift: 1 } };   // PINKEL: Gewicht leicht nach vorne, ein Hinterbein nach hinten/oben
 function lerp(a, b, t) { return a + (b - a) * t; }
 function drawSide(s) {
   const W = sideCv.width, H = sideCv.height, c = sctx; c.clearRect(0, 0, W, H);
   const from = POSES[curPoseFrom] || POSES.STAND, to = POSES[s.robot.pose_to] || POSES.STAND;
   const p = s.robot.pose === 'MOVING' ? s.robot.pose_prog : 1;
-  const P = s.robot.pose === 'MOVING' ? { h: lerp(from.h, to.h, p), tilt: lerp(from.tilt, to.tilt, p), fl: lerp(from.fl, to.fl, p), rl: lerp(from.rl, to.rl, p) } : (POSES[s.robot.pose] || POSES.STAND);
+  const P = s.robot.pose === 'MOVING' ? { h: lerp(from.h, to.h, p), tilt: lerp(from.tilt, to.tilt, p), fl: lerp(from.fl, to.fl, p), rl: lerp(from.rl, to.rl, p), lift: lerp(from.lift, to.lift, p) } : (POSES[s.robot.pose] || POSES.STAND);
   const gy = H - 18; c.strokeStyle = css('--line'); c.lineWidth = 2; c.beginPath(); c.moveTo(10, gy); c.lineTo(W - 10, gy); c.stroke();
   const bodyL = 120, legMax = 52, cx = W / 2, hipY = gy - 8 - legMax * P.rl * .9, shY = gy - 8 - legMax * P.fl * .9;
   const col = css('--robot'); c.strokeStyle = col; c.fillStyle = col; c.lineCap = 'round';
   const rx = cx - bodyL / 2, fx = cx + bodyL / 2 - 10;
   c.lineWidth = 7; c.beginPath(); c.moveTo(rx, hipY); c.lineTo(fx, shY); c.stroke();                 // Rumpf
   c.lineWidth = 5; c.beginPath(); c.moveTo(rx + 4, hipY); c.lineTo(rx + 4 - (1 - P.rl) * 14, gy - 4); c.moveTo(fx - 4, shY); c.lineTo(fx - 4, gy - 4); c.stroke();   // Beine
+  if (P.lift > 0.01) {                                                                               // PINKEL: gehobenes Hinterbein
+    const a = P.lift * 1.0, L = gy - 4 - hipY; c.strokeStyle = '#b59a00'; c.beginPath(); c.moveTo(rx + 4, hipY); c.lineTo(rx + 4 - Math.sin(a) * L, hipY + Math.cos(a) * L); c.stroke(); c.strokeStyle = col;
+  }
   c.beginPath(); c.arc(fx + 14, shY - 14 - (P.fl - .22) * 4, 9, 0, 7); c.fill();                      // Kopf
   c.lineWidth = 3; c.beginPath(); c.moveTo(rx, hipY); c.lineTo(rx - 14, hipY - 8 + (s.robot.show ? Math.sin(performance.now() / 70) * 6 : 0)); c.stroke();
-  c.fillStyle = css('--muted'); c.font = '11px ' + css('--sans'); c.textAlign = 'left'; c.fillText('Seitenansicht · ' + ({ STAND: 'Stand', SITZ: 'Sitz', PLATZ: 'Platz', MOVING: 'Wechsel' }[s.robot.pose]), 10, 14);
+  c.fillStyle = css('--muted'); c.font = '11px ' + css('--sans'); c.textAlign = 'left'; c.fillText('Seitenansicht · ' + ({ STAND: 'Stand', SITZ: 'Sitz', PLATZ: 'Platz', PINKEL: 'Pinkel (Bein gehoben)', MOVING: 'Wechsel' }[s.robot.pose]), 10, 14);
 }
 
 /* Maus: Knochen / Schiedsrichter ziehen */
@@ -545,7 +552,7 @@ function initSources() {
   };
   const toggleMic = async () => {
     if (Src.micOn) { Src.micStop(); setMicBtn(false); return; }
-    try { await Src.micStart(); setMicBtn(true); heard.textContent = 'Sprich ein einzelnes Wort: HIER · BRAV · SITZ · SUCH'; } catch (e) { fail(e); setMicBtn(false); }
+    try { await Src.micStart(); setMicBtn(true); heard.textContent = 'Sprich ein einzelnes Wort: HIER · BRAV · SITZ · SUCH · PINKEL'; } catch (e) { fail(e); setMicBtn(false); }
   };
   const toggleCam = async () => {
     if (Src.mode === 'webcam') { Src.stopSource(); setCamBtn(false); return; }

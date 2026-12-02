@@ -103,14 +103,11 @@ class Brain:
         self.output = {"sound": "", "led": "", "eyes": "neutral", "t": -1.0}
         self.confidence = 0.0
         self.sub = ""
-        self._turn_acc = 0.0
-        self._turn_last = 0.0
         self._here0 = (0.0, 0.0)
         self._trick_t0 = 0.0
         self._prev_pose_state = ("STAND", False)
         self.found_t = None
         self._init_sent = False
-        self._joy_t = 0.0
         self._t_phase = 0.0
         self._g_lock = False
         self._t_reset = -1e9
@@ -286,10 +283,10 @@ class Brain:
                 self.log.add(self.t, "SBC", "search_start", f"Suche gestartet ({c.source})", source=c.source)
                 self.goto(DREHEN, "SUCH" if c.source == "voice" else "Taster")
             elif n == extra and c.source == "voice":
-                self._accept(c); self.ack(n, c.source, c.conf, "Jubeln", "bunt", "zwinkern")
-                self._turn_acc, self._turn_last, self._trick_t0 = 0.0, self.odom[2], self.t
-                self.log.add(self.t, "SBC", "trick_start", "Kunststueck gestartet (PLATZHALTER)")
-                self.goto(KUNST, "Zusatzbefehl")
+                self._accept(c); self.ack(n, c.source, c.conf, "Bellen kurz", "gelb", "zwinkern")
+                self._trick_t0 = self.t
+                self.log.add(self.t, "SBC", "trick_start", f"Kunststueck {n} gestartet")
+                self.goto(KUNST, f"Zusatzbefehl {n}")
             else:
                 self.log.add(self.t, "SBC", "ignored", f"{n} ({c.source}) in {s} nicht vorgesehen")
         elif s == PLATZ:
@@ -466,29 +463,45 @@ class Brain:
                 self.pose_cmd("SITZ")          # Befehl wiederholen (z. B. MCU war noch in Bewegung)
 
     def _st_kunst(self, fr):
-        """PLATZHALTER-Kunststueck (Zusatzbefehl ist noch nicht definiert): Drehung 360 Grad, dann Freude."""
-        if not self.stood():
-            if self.sub != "stand":
-                self.sub = "stand"; self.pose_cmd("STAND")
-            self.drive(0.0, 0.0)
-            return
-        th = self.odom[2]
+        """Kunststück PINKEL (Team-Entscheid 20.11.2026): Der Hund hebt ein Hinterbein und «pinkelt» – nur Geräusch und Licht,
+        keine Flüssigkeit (Spielfeld darf nicht verändert werden, Anf. 7.3). Ablauf: Stand -> POSE PINKEL (MCU verlagert das
+        Gewicht nach vorne und hebt das Bein nach hinten/oben) -> pee_hold_s halten mit SHOW PEE -> zurück in den Stand.
+        Der Roboter fährt dabei nicht (MCU erlaubt DRIVE nur im Stand). Höchstens trick_max_s (Anf. 5.13: ≤ 1 Min)."""
+        self.drive(0.0, 0.0)
+        over = self.t - self._trick_t0 > self.bc.trick_max_s
         if self.sub in ("", "stand"):
-            self.sub = "spin"; self._turn_last = th; self._turn_acc = 0.0
-            self.send(f"{P.CMD_SHOW} SPIN")
-        if self.sub == "spin":
-            self._turn_acc += wrap(th - self._turn_last)
-            self._turn_last = th
-            self.drive(0.0, 1.4)
-            if abs(self._turn_acc) >= 2 * math.pi - 0.1 or self.t - self._trick_t0 > self.bc.trick_max_s:
-                self.sub = "joy"; self.drive(0.0, 0.0)
-                self.send(f"{P.CMD_SHOW} HAPPY"); self._joy_t = self.t
-        elif self.sub == "joy":
-            self.drive(0.0, 0.0)
-            if self.t - self._joy_t > 2.5:
+            if self.stood():
+                self.sub = "lift"; self._t_phase = self.t
+                self.pose_cmd("PINKEL")
+            elif self.sub != "stand" or (self.pose_ready and self.t - self._t_phase > 0.8):
+                self.sub = "stand"; self._t_phase = self.t
+                self.pose_cmd("STAND")
+        elif self.sub == "lift":
+            if self.mcu_pose == "PINKEL" and self.pose_ready:
+                self.sub = "pee"; self._t_phase = self.t
+                self.send(f"{P.CMD_SHOW} PEE")
+                self.output = {"sound": "Plaetschern", "led": "gelb blinkt", "eyes": "zwinkern", "t": self.t}
+            elif self.pose_ready and self.mcu_pose != "PINKEL" and self.t - self._t_phase > 0.8:
+                self._t_phase = self.t
+                self.pose_cmd("PINKEL")          # Befehl wiederholen (z. B. MCU war noch in Bewegung)
+        elif self.sub == "pee":
+            if self.t - self._t_phase >= self.bc.pee_hold_s:
+                self.sub = "down"; self._t_phase = self.t
+                self.pose_cmd("STAND")
+        elif self.sub == "down":
+            if self.stood():
+                self.send(f"{P.CMD_SHOW} TAIL")
                 self.log.add(self.t, "SBC", "trick_done", f"Kunststueck beendet nach {self.t - self._trick_t0:.1f} s",
                              duration=round(self.t - self._trick_t0, 2))
                 self.goto(BEREIT, "Kunststueck fertig")
+                return
+            if self.pose_ready and self.t - self._t_phase > 0.8:
+                self._t_phase = self.t
+                self.pose_cmd("STAND")
+        if over and self.sub in ("", "stand", "lift", "pee"):
+            self.log.add(self.t, "SBC", "warn", "Kunststueck: Zeitlimit erreicht, zurueck in den Stand")
+            self.sub = "down"; self._t_phase = self.t
+            self.pose_cmd("STAND")
 
     def _st_notaus(self, fr):
         self.drive(0.0, 0.0)

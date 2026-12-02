@@ -154,7 +154,7 @@ class SpracheVosk(unittest.TestCase):
 
     def test_einzelne_befehlswoerter_werden_akzeptiert(self):
         for datei, wort in [("09_Sitz.wav", "SITZ"), ("10_Such.wav", "SUCH"), ("11_Hier.wav", "HIER"),
-                            ("12_Brav.wav", "BRAV"), ("Kunststueck.wav", "KUNSTSTUECK")]:
+                            ("12_Brav.wav", "BRAV"), ("Pinkel.wav", "PINKEL")]:
             r = self.sprechen(datei)
             acc = [e["word"] for e in r["events"] if e["accepted"]]
             self.assertEqual(acc, [wort], f"{datei}: {r}")
@@ -174,6 +174,11 @@ class SpracheVosk(unittest.TestCase):
         for datei in ("06_Das_ist_sehr_brav_von_dir.wav", "01_Guten_Tag_zusammen.wav"):
             r = self.sprechen(datei)
             self.assertFalse([e for e in r["events"] if e["accepted"]], f"{datei}: {r}")
+
+    def test_altes_wort_kunststueck_ist_kein_befehl_mehr(self):
+        """Seit 20.11.2026 heisst der Zusatzbefehl PINKEL; das frühere Platzhalterwort darf nichts auslösen."""
+        r = self.sprechen("Kunststueck.wav")
+        self.assertFalse([e for e in r["events"] if e["accepted"]], r)
 
 
 if __name__ == "__main__":

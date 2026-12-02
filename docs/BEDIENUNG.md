@@ -34,7 +34,7 @@ Details, Installation und Grenzen: [ERKENNUNG.md](ERKENNUNG.md). Voraussetzung: 
 
 | Schaltfläche | Was passiert |
 |---|---|
-| **🎤 Mikrofon dieses Geräts → Sprache** (Taste `M`) | Ton geht an **Vosk** (offline). Ein **einzelnes Wort** sprechen: HIER, BRAV, SITZ, SUCH (oder «Kunststück»). Pegelbalken und erkannte Äusserung werden angezeigt; Sätze/Gerede werden verworfen. |
+| **🎤 Mikrofon dieses Geräts → Sprache** (Taste `M`) | Ton geht an **Vosk** (offline). Ein **einzelnes Wort** sprechen: HIER, BRAV, SITZ, SUCH oder PINKEL. Pegelbalken und erkannte Äusserung werden angezeigt; Sätze/Gerede werden verworfen. |
 | **🖐 Webcam dieses Geräts → Gesten** (Taste `H`) | Bilder gehen an **MediaPipe** auf dem Server. AUF = Zeigefinger hoch, PLATZ = Zeigefinger runter, SITZ = offene Hand. Handpunkte und Erkennung erscheinen im Vorschaubild. |
 | **📁 Foto / Video prüfen** | Eigene Fotos/Videos auswerten (Gesten **und** Knochen). Beim Foto den Knochen **anklicken**, um die Farbe zu kalibrieren. Fotos werden nur analysiert. |
 | **Gesten in den Roboter einspeisen** | Webcam-/Video-Gesten laufen durch den Brain-Filter (5 von 8 Bildern, Konfidenz ≥ 0.6); aus = nur ansehen. |
@@ -46,7 +46,7 @@ Details, Installation und Grenzen: [ERKENNUNG.md](ERKENNUNG.md). Voraussetzung: 
 
 ## Tasten
 
-`1` HIER · `2` BRAV · `3` SITZ · `4` SUCH · `5` Zusatzbefehl · `M` Mikrofon · `H` Webcam · `Q` Geste SITZ · `W` Geste PLATZ · `E` Geste AUF · `S` Start-Taster · `N` NOT-AUS · `Leertaste` Pause.
+`1` HIER · `2` BRAV · `3` SITZ · `4` SUCH · `5` PINKEL (Zusatzbefehl) · `M` Mikrofon · `H` Webcam · `Q` Geste SITZ · `W` Geste PLATZ · `E` Geste AUF · `S` Start-Taster · `N` NOT-AUS · `Leertaste` Pause.
 
 ## Szenarien und Tests
 

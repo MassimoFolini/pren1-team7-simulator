@@ -13,7 +13,7 @@ die Kontaktbögen zeigen die Testperson und werden deshalb **nicht** eingecheckt
 | Python für die Erkennung | 3.12 in `.venv312` (mit `uv` erstellt): MediaPipe ≥ 1.0 braucht AES-Befehle, die dem Cortex-A72 des Pi 4 fehlen → **mediapipe 0.10.18** |
 | Pakete | vosk 0.3.45, opencv-python-headless 4.11, numpy 1.26, sounddevice 0.5.6, av 19.0 |
 | Kamera am Pi | Camera Module 3 (Sensor IMX708), über `rpicam-vid` (`--camera pi`) |
-| Sprachmodell | vosk-model-small-de-0.15, Grammatik `hier, brav, sitz, such, kunststück, [unk]`, Schwelle 0.85 |
+| Sprachmodell | vosk-model-small-de-0.15, Grammatik bei den Messungen `hier, brav, sitz, such, kunststück, [unk]` (seit 02.12. `pinkel` statt `kunststück`), Schwelle 0.85 |
 | Kühlung | Temperatur nach ca. 4 min Auswertung 75.9 °C, keine Drosselung (`get_throttled = 0x0`) |
 
 ## Live-Test mit der Pi-Hardware (27.11.2026, Campus)

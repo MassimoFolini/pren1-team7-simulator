@@ -58,7 +58,7 @@ Tests: `python -m unittest discover -s tests -v` (Simulator ohne Zusatzpakete ca
 
 * **Spielfeld** nach Aufgabenstellung: Startfeld 20×50 cm, 30°-Suchsegment mit 5 m, Interaktionsbereich R 1.5 m, Knochen 21 cm,
   Schiedsrichter 0.5–2 m *vor* dem Gesicht, Hund startet mit dem Rücken zum Suchbereich (FAQ 9, 14; Besprechung KW41).
-* **Befehle:** Sprache HIER · BRAV · SITZ · SUCH, Gesten SITZ · PLATZ · AUF (AUF = Stand auf vier Beinen, FAQ 11), Zusatzbefehl (Kunststück, **Platzhalter**).
+* **Befehle:** Sprache HIER · BRAV · SITZ · SUCH, Gesten SITZ · PLATZ · AUF (AUF = Stand auf vier Beinen, FAQ 11), Zusatzbefehl **PINKEL** (Kunststück: Hinterbein heben, Geräusch + Licht).
 * **Ablauf SUCH:** Umdrehen → Suchen → Anfahren → Berühren → **sofort melden** (FAQ 12) → Rückkehr per Odometrie → sitzen; Abbruch nach 2 min.
 * **Echte Erkennung auf dem Server** (offline, optional): Sprache (Vosk), Gesten (MediaPipe) und Knochen (OpenCV) mit Mikrofon, Webcam, Fotos, Video oder dem Bild der Sim-Kamera – siehe [docs/ERKENNUNG.md](docs/ERKENNUNG.md).
 * **3D-Ansicht + Roboter-Kamera** (three.js lokal eingebunden, offline).

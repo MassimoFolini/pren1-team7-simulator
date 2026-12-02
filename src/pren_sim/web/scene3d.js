@@ -13,7 +13,8 @@ const Scene3D = (() => {
   let mode = 'orbit';                 // orbit | follow | first
   let last = performance.now(), sm = null, inited = false, W = 10, H = 10, inset = { x: 0, y: 0, w: 0, h: 0 };
   const FIELD = { half: 15 * Math.PI / 180, radius: 5 };
-  const POSE3 = { STAND: { rear: .18, front: .18 }, SITZ: { rear: .085, front: .18 }, PLATZ: { rear: .065, front: .065 } };
+  const POSE3 = { STAND: { rear: .18, front: .18, lift: 0 }, SITZ: { rear: .085, front: .18, lift: 0 }, PLATZ: { rear: .065, front: .065, lift: 0 },
+    PINKEL: { rear: .185, front: .17, lift: 1 } };   // PINKEL: Gewicht nach vorne, linkes Hinterbein nach hinten/oben
 
   const v3 = (x, y, z) => new T.Vector3(x, y, z);
   const wpos = (x, y, h = 0) => v3(x, h, -y);
@@ -206,7 +207,7 @@ const Scene3D = (() => {
     const to = POSE3[s.robot.pose_to] || POSE3.STAND;
     if (s.robot.pose !== 'MOVING') return POSE3[s.robot.pose] || POSE3.STAND;
     const a = POSE3[from] || POSE3.STAND, p = s.robot.pose_prog, e = p * p * (3 - 2 * p);
-    return { rear: lerp(a.rear, to.rear, e), front: lerp(a.front, to.front, e) };
+    return { rear: lerp(a.rear, to.rear, e), front: lerp(a.front, to.front, e), lift: lerp(a.lift, to.lift, e) };
   }
 
   function update(s, from, o, dt) {
@@ -218,7 +219,13 @@ const Scene3D = (() => {
     const P = poseParams(s, from), len = 0.24;
     R.body.position.y = (P.rear + P.front) / 2; R.body.rotation.z = Math.atan2(P.front - P.rear, len);
     R.head.rotation.z = -R.body.rotation.z * 0.55;
-    for (const lg of R.legs) { const h = lg.front ? P.front : P.rear; lg.l.scale.y = Math.max(0.02, h - 0.03); lg.l.position.set(lg.x, h / 2 - 0.005, lg.z); lg.foot.position.set(lg.x, 0.02, lg.z); }
+    for (const lg of R.legs) {
+      const h = lg.front ? P.front : P.rear, L = Math.max(0.02, h - 0.03), a = (!lg.front && lg.z > 0) ? P.lift * 1.0 : 0;   // a: Hinterbein heben (PINKEL)
+      lg.l.scale.y = L; lg.l.rotation.z = -a;
+      const hip = h - 0.02;                                       // oberes Beinende (wie bisher: Mitte h/2 - 0.005, Länge h - 0.03)
+      lg.l.position.set(lg.x - Math.sin(a) * L / 2, hip - Math.cos(a) * L / 2, lg.z);
+      lg.foot.position.set(lg.x - Math.sin(a) * L, a ? hip - Math.cos(a) * L : 0.02, lg.z);
+    }
     R.wheels[0].rotation.z = -sm.pl; R.wheels[1].rotation.z = -sm.pr;           // links = -z
     const wag = s.robot.show ? Math.sin(performance.now() / 65) * 0.7 : 0;
     R.tail.rotation.y = wag; R.tail.rotation.z = s.robot.show ? 0.5 : 0.15;

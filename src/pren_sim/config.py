@@ -61,6 +61,7 @@ class RobotConfig:
     t_sit: float = 1.2
     t_down: float = 1.8
     t_stand: float = 1.5
+    t_pinkel: float = 1.5           # Kunststück PINKEL: Gewicht nach vorne verlagern + Hinterbein nach hinten/oben heben (ANNAHME)
     # Sensoren
     camera_fov_deg: float = 66.0    # Kamera Standard ca. 66 Grad (Entscheid Team, MS2)
     camera_offset: float = 0.18
@@ -101,6 +102,7 @@ class BrainConfig:
     bone_confirm_window: float = 1.2
     search_timeout_s: float = 120.0  # Abbruch nach 2 Minuten (AS Folie 7)
     trick_max_s: float = 60.0       # Kunststueck max. 1 Min (Anf. 5.13)
+    pee_hold_s: float = 3.0         # PINKEL: so lange bleibt das Bein oben (Geräusch + Licht)
     search_speed: float = 0.30
     approach_speed: float = 0.30
     cruise_speed: float = 0.45
@@ -111,7 +113,7 @@ class BrainConfig:
     link_timeout_s: float = 0.6
     return_tol: float = 0.04
     heading_tol_deg: float = 3.0
-    extra_command_word: str = "KUNSTSTUECK"   # PLATZHALTER: Zusatzbefehl ist noch nicht definiert
+    extra_command_word: str = "PINKEL"   # Zusatzbefehl/Kunststück (Team-Entscheid 20.11.2026, Anf. 5.13)
     use_taster_fallback: bool = True
 
 
@@ -120,7 +122,7 @@ class VisionConfig:
     """Echte Erkennung auf dem Server (optionale Pakete, siehe vision/__init__.py)."""
     vosk_model: str = "models/vosk-model-small-de-0.15"
     voice_min_conf: float = 0.85    # Vosk presst fremde Sätze in die Grammatik: unter dieser Konfidenz wird verworfen
-    voice_words: list = dc_field(default_factory=lambda: ["hier", "brav", "sitz", "such", "kunststück"])
+    voice_words: list = dc_field(default_factory=lambda: ["hier", "brav", "sitz", "such", "pinkel"])
     process_width: int = 640        # Bilder werden für die Erkennung höchstens auf diese Breite verkleinert
     cam_height: float = 0.29        # Kamerahöhe über dem Boden im Stand (m) – für die Distanz aus der Bildhöhe (Knochen liegt am Boden)
     cam_pitch_deg: float = 8.0      # Kamera leicht nach unten geneigt
