@@ -1,7 +1,11 @@
-# Betrieb auf dem Raspberry Pi 5
+# Betrieb auf dem Raspberry Pi
 
-Der Simulator braucht **nur Python 3.10+** (Raspberry Pi OS «Bookworm» bringt 3.11 mit) und keine Pakete. Er läuft komplett offline.
+Der Simulator braucht **nur Python 3.10+** und keine Pakete. Er läuft komplett offline.
 Dadurch lässt sich auf dem Pi testen, ob die vorgesehene Rechenleistung reicht, bevor der Roboter gebaut wird (MS2: Pi 5 für Wahrnehmung + Zustandsautomat).
+
+**Test-Hardware:** Vorhanden ist ein gebrauchter **Raspberry Pi 4 Model B (4 GB)** mit Camera Module 3, Debian 13 «Trixie» (System-Python 3.13).
+Alle Messwerte unten stammen von diesem Pi 4. Ein Pi 5 ist laut Hersteller 2–3× schneller; ob der Pi 4 für den Roboter reicht, ist ein offener Team-Entscheid
+(Ergebnisse dazu in [MESSUNGEN.md](MESSUNGEN.md)).
 
 ## 1. Installation
 
@@ -15,7 +19,7 @@ Ohne Bildschirm am Pi (Zugriff vom Laptop im selben Netz):
 
 ```bash
 ./run.sh serve --host 0.0.0.0 --port 8080
-# am Laptop: http://<IP-des-Pi>:8080   (IP: hostname -I)   oder   http://raspberrypi.local:8080
+# am Laptop: http://<IP-des-Pi>:8080   (IP: hostname -I)   oder   http://pren.local:8080
 ```
 
 Hinweis: `--host 0.0.0.0` macht die Oberfläche im ganzen lokalen Netz sichtbar (es gibt keine Anmeldung). Nur im Team-/Labornetz verwenden.
@@ -44,21 +48,25 @@ Zum Vergleich auf dem Laptop und auf dem Pi ausführen und die Ergebnisse hier e
 | Gerät | Datum | Simulator × Echtzeit | Anteil 1 Kern bei 1× | Brain-Tick (µs) | Bemerkung |
 |---|---|---|---|---|---|
 | Entwicklungs-Laptop (Windows 11, Python 3.12, AMD64) | 13.11.2026 | ca. 570× | ca. 0.2 % | ca. 2 | gemessen vom Assistenten |
-| Raspberry Pi 5 | – | – | – | – | **noch zu messen** (Team) |
+| Raspberry Pi 4 Model B 4 GB (Debian 13, Python 3.13) | 02.12.2026 | ca. 100× | ca. 1 % | ca. 13 | 63.7 °C, keine Drosselung |
+| Raspberry Pi 5 | – | – | – | – | kein Pi 5 vorhanden |
 
-Erwartung (Schätzung, nicht gemessen): Der Simulator selbst ist leicht (bei 1× deutlich unter 5 % eines Kerns). Die eigentliche Last am Roboter entsteht durch die
-**echten Erkennungs-Bausteine** – deshalb der nächste Schritt.
+Ergebnis: Der Simulator und das Brain sind auch auf dem Pi 4 leicht (ca. 1 % eines Kerns bei Echtzeit). Die eigentliche Last am Roboter entsteht durch die
+**echten Erkennungs-Bausteine** – siehe nächster Abschnitt.
 
 ### Echte Erkennung auf dem Pi
 
 Die echte Erkennung (Vosk, MediaPipe, OpenCV; siehe [ERKENNUNG.md](ERKENNUNG.md)) läuft **auf dem Pi**, sobald der Server dort läuft – die Oberfläche (Laptop-Browser) schickt Ton/Bilder hin.
-Kamera/Mikrofon **des Pi** nutzt der Server mit `./run.sh serve --camera 0 --mic`. Die Anzeige «Server-Rechenzeit» im Bereich «Echte Erkennung» (oder `GET /api/vision/status`) zeigt ms je Baustein; diese Werte hier eintragen:
+Kamera/Mikrofon **des Pi** nutzt `./pi-live.sh` (bzw. `./run.sh serve --camera pi --mic`; Live-Seite `http://<IP-des-Pi>:8080/live.html`). Die Anzeige «Server-Rechenzeit» im Bereich «Echte Erkennung» (oder `GET /api/vision/status`) zeigt ms je Baustein; diese Werte hier eintragen:
 
-| Baustein | Laptop (Entwicklung) | Raspberry Pi 5 |
+| Baustein | Laptop (Entwicklung) | Raspberry Pi 4 (27.11./02.12.2026) |
 |---|---|---|
-| Handerkennung MediaPipe (Einzelbild) | ca. 25–40 ms | noch zu messen |
-| Knochen OpenCV (640×480) | ca. 2–6 ms | noch zu messen |
-| Sprache Vosk (je 0.3 s Ton) | ca. 25 ms | noch zu messen |
+| Handerkennung MediaPipe (640 px) | ca. 25–40 ms | **ca. 130–150 ms** (≈ 7 Bilder/s) |
+| Knochen OpenCV (640 px) | ca. 2–6 ms | ca. 31 ms |
+| Sprache Vosk | ca. 25 ms je 0.3 s Ton | Echtzeitfaktor ca. 0.1 |
+
+Gemessen mit `tools/eval_media.py` auf Testaufnahmen, jeder Baustein einzeln (nicht gleichzeitig). Die Handerkennung erreicht auf dem Pi 4 das Kriterium
+von 10–15 Bildern/s (unten) **nicht**. Die gleichzeitige Last (Kamera + Mikrofon live) ist noch zu messen.
 
 ### Eigene Inferenz-Messung (noch ungetestet)
 
@@ -77,7 +85,7 @@ python3 tools/pi_inference_bench.py --seconds 10 --vosk-model ~/models/vosk-smal
 
 Die Messung verwendet synthetische Eingaben (Rauschen): sie zeigt die **Rechenlast** (ms pro Bild, Echtzeitfaktor), nicht die Erkennungsqualität.
 Kriterium für die Machbarkeit: Wahrnehmung (Gesten + Knochen + Sprache gleichzeitig) mit mindestens 10–15 Bildern/s und Echtzeitfaktor < 1 bei Sprache, **zusätzlich**
-zum Brain (≈ 0.1 % Kern). Auch Temperatur (`vcgencmd measure_temp`, `get_throttled`) unter Dauerlast beobachten; der Pi 5 braucht Kühlung und ein 5 V/5 A-Netzteil.
+zum Brain (≈ 0.1 % Kern). Auch Temperatur (`vcgencmd measure_temp`, `get_throttled`) unter Dauerlast beobachten; der Pi 5 braucht Kühlung und ein 5 V/5 A-Netzteil, der Pi 4 ein 5 V/3 A-Netzteil (Pi 4: 75.9 °C nach ca. 4 min Bildauswertung, ohne Drosselung).
 
 ## 4. Weg zur echten Hardware
 

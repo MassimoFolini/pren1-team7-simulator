@@ -2,7 +2,7 @@
 
 So greift der Simulator auf dem Raspberry Pi auf die Kamera/das Mikrofon des Pi zu und nicht auf die des Laptops, dessen Browser die
 Oberfläche anzeigt (die Browser-Kamera gehört immer dem Gerät, auf dem der Browser läuft).
-Kamera- und Mikrofonzugriff wurden bisher nicht an echter Hardware getestet; die Videodatei-Quelle schon.
+Getestet: Pi-Kamera (rpicam-vid) am Raspberry Pi 4 und die Videodatei-Quelle. Das Mikrofon am Server ist noch nicht an echter Hardware getestet.
 """
 from __future__ import annotations
 

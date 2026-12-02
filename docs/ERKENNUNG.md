@@ -15,11 +15,13 @@ Webcam und Mikrofon im Browser gehören dem Gerät, auf dem der **Browser** läu
 kommen die Daten vom Laptop und werden auf dem Pi ausgewertet (die Pi-Last stimmt, die Quelle ist aber der Laptop). Für Kamera/Mikrofon **des Pi** den Server so starten:
 
 ```bash
-./run.sh serve --host 0.0.0.0 --camera 0 --mic --inject gesture     # Pi-Kamera/USB-Kamera + Mikrofon am Pi
+./pi-live.sh                                                         # Pi: Pi-Kamera + Mikrofon, Live-Seite http://<pi>:8080/live.html
+./run.sh serve --host 0.0.0.0 --camera pi --mic --inject gesture    # dasselbe von Hand (--camera 0 = USB-Kamera)
 ./run.sh serve --video demo.mp4 --inject gesture,bone                # Videodatei statt Kamera (Schleife)
 ```
 
-Vorschau der Server-Kamera: `http://<server>:8080/api/vision/preview.jpg`. (Kamera- und Mikrofonzugriff am Server sind noch nicht an echter Hardware getestet; die Videodatei-Quelle schon.)
+Vorschau der Server-Kamera: `http://<server>:8080/api/vision/preview.jpg`. Pi-Kamera (`--camera pi`, über `rpicam-vid`) am Raspberry Pi 4 live getestet (27.11.2026); das Mikrofon am Server (`--mic`, `--mic-device`) noch nicht.
+Messergebnisse mit Testaufnahmen: [MESSUNGEN.md](MESSUNGEN.md).
 
 ## Installation
 
@@ -28,8 +30,7 @@ pip install -e ".[vision]"              # numpy, opencv-python-headless, mediapi
 python -m pren_sim fetch-models         # deutsches Vosk-Modell (ca. 45 MB) nach models/
 ```
 
-Raspberry Pi 5 (64-Bit Raspberry Pi OS): `sudo apt install python3-opencv python3-numpy libportaudio2`, dann `pip install --break-system-packages vosk mediapipe sounddevice`
-oder in einer venv mit `--system-site-packages`. Das Handmodell liegt im Repo (`src/pren_sim/vision/assets`), das Sprachmodell wird nicht eingecheckt.
+Raspberry Pi: siehe [INSTALLATION.md](INSTALLATION.md) – auf dem **Pi 4** läuft MediaPipe nur in Version 0.10.18 mit Python 3.12 (`.venv312`). Das Handmodell liegt im Repo (`src/pren_sim/vision/assets`), das Sprachmodell wird nicht eingecheckt.
 Status: `GET /api/vision/status` bzw. Anzeige im Bereich «Echte Erkennung».
 
 ## Sprache (Vosk)
@@ -84,7 +85,7 @@ entscheidet der Schalter «Gesten in den Roboter einspeisen». Kommandozeile ohn
 ## Rechenlast (Raspberry Pi)
 
 Der Server misst die Rechenzeit je Baustein (Anzeige «Server-Rechenzeit», `GET /api/vision/status`): auf dem Entwicklungs-Laptop ca. 25–40 ms pro Handerkennung (Einzelbild), 2–6 ms Knochen (640×480), ca. 25 ms Sprache je 0.3 s Ton.
-**Pi-5-Werte sind noch zu messen** – dafür Server auf dem Pi starten, Quelle laufen lassen und die Zahlen in `docs/RASPBERRY_PI.md` eintragen.
+**Raspberry Pi 4** (gemessen 27.11./02.12.2026, siehe [MESSUNGEN.md](MESSUNGEN.md)): ca. 130–150 ms Handerkennung, ca. 31 ms Knochen, Sprache Echtzeitfaktor ≈ 0.1. Pi-5-Werte fehlen (kein Pi 5 vorhanden).
 
 ## Was die echte Erkennung (noch) nicht ist
 

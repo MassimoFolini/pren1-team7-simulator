@@ -15,7 +15,8 @@ Trage dort jede relevante Änderung am Simulator ein (neue Einträge zuoberst); 
 | Echte Erkennung (Vosk, MediaPipe, OpenCV) | `docs/ERKENNUNG.md` |
 | Annahmen, offene Fragen, Grenzen | `docs/ANNAHMEN.md` |
 | Anforderung ↔ Prüfung | `docs/ANFORDERUNGEN_TRACE.md` |
-| Pi-Betrieb, Messwerte | `docs/RASPBERRY_PI.md` |
+| Pi-Betrieb, Rechenzeiten | `docs/RASPBERRY_PI.md` |
+| Messergebnisse echte Erkennung (Pi 4) | `docs/MESSUNGEN.md` |
 | Bedienung der Oberfläche | `docs/BEDIENUNG.md` |
 
 Code: `src/pren_sim/` (`brain.py` = Pi-Software, `mcu.py` = Firmware-Modell, `plant.py`/`world.py` = Strecke/Spielfeld, `perception.py` = statistische Sensormodelle, `vision/` = echte Erkennung, `engine.py` = Zusammenschaltung, `server.py` = HTTP + SSE, `web/` = Oberfläche).
@@ -27,14 +28,15 @@ Code: `src/pren_sim/` (`brain.py` = Pi-Software, `mcu.py` = Firmware-Modell, `pl
 * `brain.py` darf weder `world`, `plant`, `engine`, `perception` noch `mcu` importieren (es muss unverändert am Roboter laufen; Test erzwingt das). Gemeinsame Typen stehen in `frames.py`.
 * Live-/echte Erkennung greift nur über `inject_live(...)` in den `SensorFrame` ein; das Brain bleibt unverändert.
 * Erkennung läuft **auf dem Server** (Pi-Last messbar); der Browser liefert nur Ton/Bilder.
-* Vor dem Commit: `python -X utf8 -m unittest discover -s tests` (Windows: `$env:PYTHONPATH="src"`; 38 Tests) und `python -X utf8 -m pren_sim run --all` (8 Szenarien).
+* Vor dem Commit: `python -X utf8 -m unittest discover -s tests` (Windows: `$env:PYTHONPATH="src"`; 41 Tests) und `python -X utf8 -m pren_sim run --all` (8 Szenarien).
 * Neue Annahmen in `docs/ANNAHMEN.md` ergänzen. Quelle der Vorgaben: Anforderungsliste V4, MS2-Kurzbericht, Aufgabenstellung, FAQ, Besprechung KW41 (alle im Teams-Ordner).
 * Commits auf `main`; Repo ist privat: `https://github.com/MassimoFolini/pren1-team7-simulator`.
 
 ## Stand und bekannte Lücken (ehrlich lesen)
 
-* Geprüft: 38 Unit-Tests, 8 Szenarien, Vosk mit synthetischer Stimme, Gesten an 4 Beispielfotos, Knochen an Bildern der 3D-Kamera.
-* **Nicht geprüft:** echtes Mikrofon/echte Webcam im Browser, echte Stimmen/Raumgeräusch, SITZ mit Handfläche nach oben an echten Fotos, `--camera/--mic` an echter Hardware, **Lauf auf dem Raspberry Pi 5** (Rechenzeiten noch zu messen), `tools/pi_inference_bench.py`, `SerialLink` an echter Hardware.
+* Geprüft: 41 Unit-Tests, 8 Szenarien, Vosk mit synthetischer Stimme, Gesten an 4 Beispielfotos, Knochen an Bildern der 3D-Kamera.
+* **Auf dem Raspberry Pi 4** (Test-Hardware, Konzept = Pi 5): Pi-Kamera live (`pi-live.sh`), Testaufnahmen einer Person für Sprache, Gesten und Knochen, Rechenzeiten – siehe `docs/MESSUNGEN.md`.
+* **Nicht geprüft:** echtes Mikrofon/echte Webcam im Browser, weitere Stimmen/Raumgeräusch (bisher eine Person), SITZ mit Handfläche nach oben an echten Fotos, Mikrofon am Server (`--mic`) an echter Hardware, Raspberry Pi 5 (keiner vorhanden), gleichzeitige Last aller Bausteine, Distanz/Lärm/weitere Personen, `tools/pi_inference_bench.py`, `SerialLink` an echter Hardware.
 * Sensor-, Antriebs- und Akkumodelle sind **Platzhalter/Annahmen**; Erkennungsraten im Simulator sagen nichts über die echte Qualität.
 * Knochendetektor = einfache Farbmethode (HSV), Farbe des echten Knochens unbekannt → kalibrieren; nicht das neuronale Netz aus MS2.
 * Sprachbefehle nur als **einzelnes Wort** (Konfidenz ≥ 0.85); Vosk-Modell (ca. 45 MB) liegt nicht im Repo (`python -m pren_sim fetch-models`).
