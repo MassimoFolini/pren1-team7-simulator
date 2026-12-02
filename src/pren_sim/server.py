@@ -394,7 +394,8 @@ def make_handler(host: SimHost):
 
 def serve(host_addr: str = "127.0.0.1", port: int = 8080, seed: int | None = None, speed: float = 1.0,
           scenario_dir: str | None = None, config_path: str | None = None, open_browser: bool = False,
-          camera: str | None = None, video: str | None = None, mic: bool = False, inject: str = "gesture") -> None:
+          camera: str | None = None, video: str | None = None, mic: bool = False, inject: str = "gesture",
+          mic_device: str | None = None) -> None:
     cfg = Config.load(config_path) if config_path else Config()
     host = SimHost(cfg, seed, scenario_dir)
     host.speed = speed
@@ -407,7 +408,7 @@ def serve(host_addr: str = "127.0.0.1", port: int = 8080, seed: int | None = Non
     if video:
         host.sources.append(CaptureSource(host, "video", video, want=want, inject=inj))
     if mic:
-        host.sources.append(MicSource(host))
+        host.sources.append(MicSource(host, mic_device))
     for src in host.sources:
         src.start()
         print(f"Server-Quelle gestartet: {src.kind} {src.source}", flush=True)

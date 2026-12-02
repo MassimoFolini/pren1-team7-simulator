@@ -42,6 +42,8 @@ class VisionService:
         self.last_voice = {"text": "", "t": 0.0}
         self.level = 0.0
         self.errors: dict[str, str] = {}
+        self.last_result: dict = {}        # letztes Bildergebnis (ohne Landmarken) für die Live-Seite
+        self.voice_log: deque = deque(maxlen=20)   # letzte Äusserungen mit Befehlen (angenommen/verworfen)
 
     # ------------------------------------------------------------------ Verfügbarkeit
     def model_path(self) -> Path:
@@ -62,6 +64,7 @@ class VisionService:
             "frames": self.frames, "audio_s": round(self.audio_in_s, 1), "level": round(self.level, 3),
             "last_voice": self.last_voice["text"], "errors": self.errors,
             "bone_hsv": [self.vc.bone_hsv_low, self.vc.bone_hsv_high],
+            "live": {"result": self.last_result, "voice_log": list(self.voice_log)},
         }
 
     # ------------------------------------------------------------------ Bild
@@ -95,6 +98,12 @@ class VisionService:
                 self.errors["bone"] = repr(e)
                 out["bone"] = []
         out["ms"] = {"gesture": self.t_gesture.avg, "bone": self.t_bone.avg}
+        g = out.get("gesture") or {}
+        self.last_result = {
+            "t": time.time(), "src": src,
+            "gesture": {k: g.get(k) for k in ("hand", "label", "conf", "score")} if "gesture" in out else None,
+            "bone": [{k: round(float(b[k]), 3) for k in ("conf", "dist", "bearing")} for b in out["bone"]] if "bone" in out else None,
+        }
         return out
 
     def analyze_jpeg(self, data: bytes, want: set, src: str = "cam", video: bool = True) -> dict:
@@ -132,4 +141,6 @@ class VisionService:
         self.t_voice.add((time.perf_counter() - t0) * 1000)
         if r["text"]:
             self.last_voice = {"text": r["text"], "t": time.time()}
+            self.voice_log.append({"t": time.time(), "text": r["text"],
+                                   "events": [{k: e[k] for k in ("word", "conf", "accepted", "why")} for e in r["events"]]})
         return r

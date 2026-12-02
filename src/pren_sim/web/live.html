@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PREN – Live-Erkennung (Server)</title>
+<style>
+  :root { --bg:#14161a; --panel:#1d2026; --line:#2c3038; --fg:#e6e8eb; --mute:#8b919c; --ok:#4cc38a; --bad:#e5636b; --warn:#e8b14a; --acc:#5aa9ff; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 system-ui, sans-serif; background:var(--bg); color:var(--fg); }
+  header { padding:10px 16px; border-bottom:1px solid var(--line); display:flex; gap:16px; align-items:baseline; flex-wrap:wrap; }
+  header h1 { font-size:16px; margin:0; }
+  header a { color:var(--acc); }
+  #conn { color:var(--mute); }
+  main { display:grid; grid-template-columns:minmax(0, 1fr) 360px; gap:16px; padding:16px; }
+  @media (max-width: 900px) { main { grid-template-columns:1fr; } }
+  .cam { position:relative; background:#000; border-radius:8px; overflow:hidden; aspect-ratio:4/3; }
+  .cam img { width:100%; height:100%; object-fit:contain; display:block; cursor:crosshair; }
+  .cam .none { position:absolute; inset:0; display:grid; place-items:center; color:var(--mute); padding:20px; text-align:center; }
+  .hint { color:var(--mute); font-size:12px; margin:6px 2px 0; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:12px 14px; margin-bottom:12px; }
+  .card h2 { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--mute); margin:0 0 8px; font-weight:600; }
+  .big { font-size:34px; font-weight:700; letter-spacing:.02em; }
+  .sub { color:var(--mute); }
+  .ok { color:var(--ok); } .bad { color:var(--bad); } .warn { color:var(--warn); }
+  .strip { display:flex; gap:2px; margin-top:8px; height:10px; }
+  .strip i { flex:1; border-radius:2px; background:var(--line); }
+  .bar { height:8px; background:var(--line); border-radius:4px; overflow:hidden; margin:6px 0 8px; }
+  .bar b { display:block; height:100%; width:0; background:var(--ok); transition:width .15s; }
+  ul { list-style:none; padding:0; margin:0; max-height:260px; overflow:auto; }
+  li { padding:4px 0; border-top:1px solid var(--line); }
+  li:first-child { border-top:0; }
+  .tag { display:inline-block; padding:0 6px; border-radius:4px; font-weight:600; font-size:12px; margin-right:4px; }
+  .tag.ok { background:#1f3b2d; } .tag.bad { background:#40232a; }
+  table { width:100%; border-collapse:collapse; }
+  td { padding:2px 0; } td:last-child { text-align:right; font-variant-numeric:tabular-nums; }
+  .legend span { display:inline-block; width:10px; height:10px; border-radius:2px; margin:0 4px 0 10px; vertical-align:-1px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Live-Erkennung auf dem Server (Pi)</h1>
+  <span id="conn">verbinde …</span>
+  <a href="/">← Simulator</a>
+</header>
+<main>
+  <section>
+    <div class="cam">
+      <img id="cam" alt="">
+      <div class="none" id="noCam">Keine Server-Kamera aktiv.<br>Server mit <code>./pi-live.sh</code> (oder <code>serve --camera pi</code>) starten.</div>
+    </div>
+    <p class="hint">Bild = was die Erkennung auf dem Server gerade auswertet (grün: Hand/Geste, orange: Knochen-Kandidaten).
+      <b>Klick auf den echten Knochen</b> im Bild kalibriert den Farbbereich des Knochendetektors.</p>
+    <p class="hint" id="calib"></p>
+  </section>
+  <aside>
+    <div class="card">
+      <h2>Geste</h2>
+      <div class="big" id="gLabel">–</div>
+      <div class="sub" id="gSub">&nbsp;</div>
+      <div class="strip" id="gStrip"></div>
+      <div class="hint legend">letzte ~8 s:<span style="background:var(--ok)"></span>SITZ<span style="background:var(--acc)"></span>AUF<span style="background:var(--warn)"></span>PLATZ<span style="background:#555"></span>Hand, keine Geste</div>
+    </div>
+    <div class="card">
+      <h2>Knochen</h2>
+      <div class="big" id="bLabel">–</div>
+      <div class="sub" id="bSub">&nbsp;</div>
+    </div>
+    <div class="card">
+      <h2>Sprache (Mikrofon am Server)</h2>
+      <div class="bar"><b id="lvl"></b></div>
+      <div class="big" id="vLabel">–</div>
+      <div class="sub" id="vSub">&nbsp;</div>
+      <ul id="vLog"></ul>
+    </div>
+    <div class="card">
+      <h2>Server</h2>
+      <table>
+        <tr><td>Gesten (MediaPipe)</td><td id="tG">–</td></tr>
+        <tr><td>Knochen (OpenCV)</td><td id="tB">–</td></tr>
+        <tr><td>Sprache (Vosk, je 0.3 s)</td><td id="tV">–</td></tr>
+        <tr><td>Ausgewertete Bilder</td><td id="nF">–</td></tr>
+      </table>
+      <div class="sub" id="srcs" style="margin-top:6px"></div>
+    </div>
+  </aside>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const COL = { SITZ: 'var(--ok)', AUF: 'var(--acc)', PLATZ: 'var(--warn)' };
+const deg = r => (r * 180 / Math.PI).toFixed(0) + '°';
+const ago = t => { const s = Date.now() / 1000 - t; return s < 60 ? s.toFixed(0) + ' s' : (s / 60).toFixed(0) + ' min'; };
+let hist = [], lastT = 0, accepted = null;
+
+/* Kamera: nächstes Bild erst laden, wenn das vorige da ist (kein Stau bei langsamem WLAN) */
+const img = $('cam');
+function nextFrame() { img.src = '/api/vision/preview.jpg?t=' + Date.now(); }
+img.onload = () => { $('noCam').hidden = true; setTimeout(nextFrame, 120); };
+img.onerror = () => { $('noCam').hidden = false; setTimeout(nextFrame, 1500); };
+nextFrame();
+
+img.addEventListener('click', async ev => {
+  const r = img.getBoundingClientRect(), iw = img.naturalWidth, ih = img.naturalHeight;
+  if (!iw) return;
+  const s = Math.min(r.width / iw, r.height / ih), ox = (r.width - iw * s) / 2, oy = (r.height - ih * s) / 2;
+  const x = (ev.clientX - r.left - ox) / (iw * s), y = (ev.clientY - r.top - oy) / (ih * s);
+  if (x < 0 || x > 1 || y < 0 || y > 1) return;
+  try {
+    const res = await (await fetch('/api/vision/calibrate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ src: 'server', x, y }) })).json();
+    $('calib').textContent = res.error ? 'Kalibrierung: ' + res.error : `Knochenfarbe kalibriert: Klickpunkt HSV ${JSON.stringify(res.median_hsv)} → Bereich ${JSON.stringify(res.bone_hsv)} (gilt bis zum Neustart)`;
+  } catch (e) { $('calib').textContent = 'Kalibrierung fehlgeschlagen: ' + e; }
+});
+
+async function poll() {
+  let st;
+  try { st = await (await fetch('/api/vision/status', { cache: 'no-store' })).json(); }
+  catch (e) { $('conn').textContent = 'Server nicht erreichbar'; $('conn').className = 'bad'; return setTimeout(poll, 1500); }
+  $('conn').textContent = 'verbunden'; $('conn').className = 'ok';
+  const live = st.live || {}, r = live.result || {};
+
+  // Geste
+  const g = r.gesture;
+  if (g && r.t !== lastT) {
+    hist.push(g.hand ? (g.label || 'HAND') : null); if (hist.length > 40) hist.shift();
+  }
+  lastT = r.t;
+  if (!g) { $('gLabel').textContent = '–'; $('gSub').textContent = st.gesture.available ? 'kein Bild' : st.gesture.hint; }
+  else if (!g.hand) { $('gLabel').textContent = 'keine Hand'; $('gLabel').style.color = 'var(--mute)'; $('gSub').innerHTML = '&nbsp;'; }
+  else {
+    $('gLabel').textContent = g.label || 'Hand'; $('gLabel').style.color = COL[g.label] || 'var(--fg)';
+    $('gSub').textContent = (g.label ? `Konfidenz ${(+g.conf).toFixed(2)} · ` : 'keine der Gesten · ') + `Hand ${(+g.score || 0).toFixed(2)}`;
+  }
+  $('gStrip').innerHTML = hist.map(h => `<i style="background:${h ? (COL[h] || '#555') : 'var(--line)'}"></i>`).join('');
+
+  // Knochen
+  const b = r.bone;
+  if (!b) { $('bLabel').textContent = '–'; $('bSub').innerHTML = '&nbsp;'; }
+  else if (!b.length) { $('bLabel').textContent = 'nichts'; $('bLabel').style.color = 'var(--mute)'; $('bSub').innerHTML = '&nbsp;'; }
+  else {
+    const k = b[0];
+    $('bLabel').textContent = `${k.dist.toFixed(2)} m · ${deg(k.bearing)}`; $('bLabel').style.color = 'var(--warn)';
+    $('bSub').textContent = `Konfidenz ${k.conf.toFixed(2)}` + (b.length > 1 ? ` · ${b.length} Kandidaten` : '');
+  }
+
+  // Sprache
+  $('lvl').style.width = Math.min(100, Math.round((st.level || 0) * 100)) + '%';
+  const log = (live.voice_log || []).slice().reverse();
+  const acc = log.find(u => u.events.some(e => e.accepted));
+  if (acc) {
+    const e = acc.events.find(e => e.accepted);
+    $('vLabel').textContent = e.word; $('vLabel').style.color = 'var(--ok)';
+    $('vSub').textContent = `Konfidenz ${e.conf.toFixed(2)} · vor ${ago(acc.t)}`;
+  } else { $('vLabel').textContent = '–'; $('vSub').textContent = st.voice.available ? 'noch kein Befehl erkannt' : st.voice.hint; }
+  $('vLog').innerHTML = log.map(u => `<li><span class="sub">${ago(u.t)}</span> «${u.text}» ` +
+      u.events.map(e => `<span class="tag ${e.accepted ? 'ok' : 'bad'}">${e.word} ${e.conf.toFixed(2)}${e.accepted ? ' ✓' : ' ✗ ' + e.why}</span>`).join('') + '</li>').join('');
+
+  // Server
+  const m = st.timing_ms;
+  $('tG').textContent = m.gesture != null ? m.gesture + ' ms' : '–';
+  $('tB').textContent = m.bone != null ? m.bone + ' ms' : '–';
+  $('tV').textContent = m.voice != null ? m.voice + ' ms' : '–';
+  $('nF').textContent = st.frames;
+  const mic = (st.sources || []).some(x => x.kind === 'mic');
+  $('srcs').innerHTML = (st.sources || []).map(x => `${x.kind}: ${x.source} · ${x.fps} fps` + (x.error ? ` <span class="bad">${x.error}</span>` : '')).join('<br>') +
+    (mic ? '' : '<br><span class="warn">Kein Mikrofon-Dienst am Server.</span>') +
+    Object.entries(st.errors || {}).map(([k, v]) => `<br><span class="bad">${k}: ${v}</span>`).join('');
+  setTimeout(poll, 250);
+}
+poll();
+</script>
+</body>
+</html>
