@@ -54,16 +54,18 @@ class KeywordSpotter:
         self._pending.append((now + 0.6 + self.rng.uniform(0.2, 0.35), word, distance))
 
     def classify(self, word: str, distance: float, noise_db: float | None = None, t: float = 0.0) -> KeywordEvent | None:
+        # Konfidenz-Skala wie Vosk (Messung Pi 4, 27.11.2026): richtig erkannte Einzelwörter liegen meist bei 0.86-1.0.
+        # Der Lärm wirkt über p (Erkennungsrate), nicht ein zweites Mal über die Konfidenz. Schwelle im Brain = 0.85 wie bei Vosk.
         p = self.p_correct(distance, noise_db)
         if self.rng.random() < p:
-            return KeywordEvent(word, min(0.99, max(0.35, 0.55 + 0.45 * p + self.rng.gauss(0, 0.06))), t, word)
+            return KeywordEvent(word, min(0.99, max(0.35, 0.86 + 0.13 * p + self.rng.gauss(0, 0.05))), t, word)
         u = self.rng.random()
         if u < 0.55:                                   # nichts erkannt
             return None
         if u < 0.80:                                   # [unk]
             return KeywordEvent("[unk]", self.rng.uniform(0.3, 0.7), t, word)
-        other = self.rng.choice([w for w in self.vocab() if w != word])   # Verwechslung
-        return KeywordEvent(other, self.rng.uniform(0.35, 0.78), t, word)
+        other = self.rng.choice([w for w in self.vocab() if w != word])   # Verwechslung (ANNAHME: ca. 18 % davon über 0.85)
+        return KeywordEvent(other, self.rng.uniform(0.40, 0.95), t, word)
 
     def read(self, now: float) -> list:
         out = []
@@ -89,7 +91,7 @@ class KeywordSpotter:
         dt = now - self._last_false
         self._last_false = now
         if rate > 0 and self.rng.random() < rate * dt:
-            out.append(KeywordEvent(self.rng.choice(self.vocab()), self.rng.uniform(0.3, 0.72), now, "NOISE"))
+            out.append(KeywordEvent(self.rng.choice(self.vocab()), self.rng.uniform(0.3, 0.9), now, "NOISE"))   # ca. 8 % über 0.85
         return out
 
 

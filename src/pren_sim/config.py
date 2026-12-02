@@ -92,7 +92,7 @@ class EnvConfig:
 
 @dataclass
 class BrainConfig:
-    cmd_conf: float = 0.60          # Mindest-Konfidenz Sprachbefehl
+    cmd_conf: float = 0.85          # Mindest-Konfidenz Sprachbefehl (= vision.voice_min_conf der echten Erkennung)
     gesture_conf: float = 0.60
     gesture_window: int = 8         # letzte Frames
     gesture_votes: int = 5          # davon mindestens

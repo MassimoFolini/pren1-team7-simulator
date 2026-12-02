@@ -300,6 +300,11 @@ class Konfiguration(unittest.TestCase):
         self.assertLessEqual(c.robot.width, 0.20)           # Anf. 1.1 (max. 20 cm breit)
         self.assertEqual(c.sim.dt, 0.01)
 
+    def test_sprachschwelle_wie_echte_erkennung(self):
+        """Simulator und echte Erkennung (Vosk) nehmen Sprachbefehle ab derselben Konfidenz an."""
+        c = Config()
+        self.assertEqual(c.brain.cmd_conf, c.vision.voice_min_conf)
+
     def test_merge_und_unbekannter_schluessel(self):
         c = Config.from_dict({"env": {"noise_db": 55}})
         self.assertEqual(c.env.noise_db, 55)
