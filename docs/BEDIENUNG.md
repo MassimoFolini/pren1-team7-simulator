@@ -34,19 +34,19 @@ Details, Installation und Grenzen: [ERKENNUNG.md](ERKENNUNG.md). Voraussetzung: 
 
 | Schaltfläche | Was passiert |
 |---|---|
-| **🎤 Mikrofon dieses Geräts → Sprache** (Taste `M`) | Ton geht an **Vosk** (offline). Ein **einzelnes Wort** sprechen: HIER, BRAV, SITZ, SUCH (oder «Kunststück»). Pegelbalken und erkannte Äusserung werden angezeigt; Sätze/Gerede werden verworfen. |
+| **🎤 Mikrofon dieses Geräts → Sprache** (Taste `M`) | Ton geht an **Vosk** (offline). Ein **einzelnes Wort** sprechen: HIER, BRAV, SITZ, SUCH oder PINKEL. Pegelbalken und erkannte Äusserung werden angezeigt; Sätze/Gerede werden verworfen. |
 | **🖐 Webcam dieses Geräts → Gesten** (Taste `H`) | Bilder gehen an **MediaPipe** auf dem Server. AUF = Zeigefinger hoch, PLATZ = Zeigefinger runter, SITZ = offene Hand. Handpunkte und Erkennung erscheinen im Vorschaubild. |
 | **📁 Foto / Video prüfen** | Eigene Fotos/Videos auswerten (Gesten **und** Knochen). Beim Foto den Knochen **anklicken**, um die Farbe zu kalibrieren. Fotos werden nur analysiert. |
 | **Gesten in den Roboter einspeisen** | Webcam-/Video-Gesten laufen durch den Brain-Filter (5 von 8 Bildern, Konfidenz ≥ 0.6); aus = nur ansehen. |
 | **Sim-Kamera (3D) → echter Knochen-Detektor** | Das 3D-Kamerabild geht an die Bildverarbeitung; ihr Ergebnis ersetzt das statistische Knochenmodell (cyan Rahmen «CV» im Kamerabild). |
 
-* Mikrofon und Webcam gehören dem Gerät, auf dem der **Browser** läuft. Für die Kamera/das Mikrofon **des Pi**: `./run.sh serve --camera 0 --mic` (noch nicht an echter Hardware getestet).
+* Mikrofon und Webcam gehören dem Gerät, auf dem der **Browser** läuft. Für die Kamera/das Mikrofon **des Pi**: `./pi-live.sh` bzw. `./run.sh serve --camera pi --mic` (`--camera 0` = USB-Kamera). Pi-Kamera am Pi 4 getestet, Mikrofon am Pi noch nicht.
 * Kamera und Mikrofon im Browser funktionieren nur auf `http://localhost` (sicherer Kontext), nicht per IP-Adresse.
 * Anzeige **Server-Rechenzeit** unter dem Bereich: ms pro Baustein (wichtig für die Pi-Beurteilung).
 
 ## Tasten
 
-`1` HIER · `2` BRAV · `3` SITZ · `4` SUCH · `5` Zusatzbefehl · `M` Mikrofon · `H` Webcam · `Q` Geste SITZ · `W` Geste PLATZ · `E` Geste AUF · `S` Start-Taster · `N` NOT-AUS · `Leertaste` Pause.
+`1` HIER · `2` BRAV · `3` SITZ · `4` SUCH · `5` PINKEL (Zusatzbefehl) · `M` Mikrofon · `H` Webcam · `Q` Geste SITZ · `W` Geste PLATZ · `E` Geste AUF · `S` Start-Taster · `N` NOT-AUS · `Leertaste` Pause.
 
 ## Szenarien und Tests
 

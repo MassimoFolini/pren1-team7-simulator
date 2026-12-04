@@ -22,7 +22,7 @@ Basis: **Anforderungsliste V4** (Nummerierung Kategorie.Nr.), Aufgabenstellung H
 | 5.7 | SUCH startet Suche, Umkehr | DREHEN → SUCHEN | Check 3.3/5.7 | ✔ |
 | 5.8 | BRAV: Emotion | `SHOW HAPPY` | Check 5.8 | ✔ |
 | 5.9–5.12 | SITZ (Sprache/Geste), PLATZ, AUF (= Stand) | Haltungsaktor, Zustand PLATZ | Checks 5.9–5.12, Szenario 01 | ✔ |
-| 5.13 | Zusatzbefehl ≤ 1 min | **Platzhalter**-Kunststück (Drehung + Freude) | Check 5.13 | Platzhalter – Kunststück nicht definiert |
+| 5.13 | Zusatzbefehl ≤ 1 min | Kunststück **PINKEL**: Stand → `POSE PINKEL` (Gewicht nach vorne, Hinterbein heben) → 3 s `SHOW PEE` (Geräusch + Licht) → Stand, ca. 8 s | Check 5.13, `test_pinkel_hebt_bein_ohne_zu_fahren` | ✔ im Simulator; Kippsicherheit und Servo-Momente offen (B4) |
 | 6.1 | Suchbereich 30°, 5 m | Segment, Knochen zufällig darin | Monte-Carlo | ✔ (Annahme Achse/Scheitel) |
 | 6.2 | Knochen erkennen und auffinden | Detektormodell, Suchstrategie | Check 6.2/6.3, Monte-Carlo | Modell |
 | 6.3 | Knochen berühren | Fühler + kamerabasierte Berührung (TF22) | Check 6.2/6.3, `touch_*` Fehlerinjektion | ✔ |

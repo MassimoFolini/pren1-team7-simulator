@@ -62,6 +62,15 @@ class Firmware(unittest.TestCase):
         self.assertLess(abs(s.plant.v), 0.01)
         self.assertTrue(s.mcu.last_err.startswith("POSE"))
 
+    def test_pinkel_nur_aus_dem_stand(self):                 # Kippsicherheit: Bein nur aus der Standhaltung heben
+        s = ready_sim()
+        s.link.sbc_send("POSE SITZ")
+        s.run_for(2.5)
+        s.link.sbc_send("POSE PINKEL")
+        s.run_for(2.0)
+        self.assertEqual(s.plant.pose, "SITZ")
+        self.assertTrue(s.mcu.last_err.startswith("POSE"))
+
     def test_watchdog_stoppt_bei_stillem_rechner(self):
         s = ready_sim()
         s.link.sbc_send("DRIVE 0.4 0")           # einmaliger Fahrbefehl, danach kommt nichts mehr nach (Absturz)
@@ -185,6 +194,26 @@ class Ablauf(unittest.TestCase):
         s.run_until(lambda x: x.plant.pose == "STAND" and not x.plant.pose_busy, 10)
         self.assertEqual(s.plant.pose, "STAND")
 
+    def test_pinkel_hebt_bein_ohne_zu_fahren(self):          # Kunststück PINKEL (Team-Entscheid 20.11.), Anf. 5.13
+        s = ready_sim()
+        seen, vmax = set(), [0.0]
+        x0, y0, th0 = s.plant.x, s.plant.y, s.plant.th
+
+        def beob(x):
+            seen.add(x.plant.pose)
+            vmax[0] = max(vmax[0], abs(x.plant.v))
+            return bool(x.log.find("trick_done"))
+        s.say("PINKEL")
+        self.assertTrue(s.run_until(beob, 30))
+        self.assertIn("PINKEL", seen)
+        self.assertLess(vmax[0], 0.01)                       # Roboter fährt während des Kunststücks nicht …
+        self.assertLess(math.hypot(s.plant.x - x0, s.plant.y - y0), 0.01)
+        self.assertLess(abs(wrap(s.plant.th - th0)), math.radians(2))   # … und dreht sich nicht
+        self.assertLessEqual(s.log.find("trick_done")[-1]["data"]["duration"], 60.0)
+        s.run_until(lambda x: not x.plant.pose_busy, 3)
+        self.assertEqual((s.brain.state, s.plant.pose), (B.BEREIT, "STAND"))
+        self.assertTrue(s.log.find("trick_start"))
+
     def test_hier_faehrt_auf_die_person_zu(self):
         s = ready_sim(referee_distance=1.5)
         x0 = s.plant.x
@@ -270,6 +299,11 @@ class Konfiguration(unittest.TestCase):
         self.assertLessEqual(c.robot.length, 0.50)          # Anf. 1.1 (max. 50 cm lang)
         self.assertLessEqual(c.robot.width, 0.20)           # Anf. 1.1 (max. 20 cm breit)
         self.assertEqual(c.sim.dt, 0.01)
+
+    def test_sprachschwelle_wie_echte_erkennung(self):
+        """Simulator und echte Erkennung (Vosk) nehmen Sprachbefehle ab derselben Konfidenz an."""
+        c = Config()
+        self.assertEqual(c.brain.cmd_conf, c.vision.voice_min_conf)
 
     def test_merge_und_unbekannter_schluessel(self):
         c = Config.from_dict({"env": {"noise_db": 55}})

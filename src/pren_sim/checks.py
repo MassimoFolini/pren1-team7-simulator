@@ -85,9 +85,9 @@ def evaluate(sim) -> list[dict]:
     td = log.find("trick_done")
     if td:
         d = td[-1]["data"]["duration"]
-        out.append(_c("5.13", "Zusatzbefehl (Kunststueck, PLATZHALTER) höchstens 1 Min", "pass" if d <= LIM_TRICK_S else "fail", f"{d:.1f} s", f"≤ {LIM_TRICK_S:.0f} s"))
+        out.append(_c("5.13", "Zusatzbefehl (Kunststück PINKEL) höchstens 1 Min", "pass" if d <= LIM_TRICK_S else "fail", f"{d:.1f} s", f"≤ {LIM_TRICK_S:.0f} s"))
     else:
-        out.append(_c("5.13", "Zusatzbefehl (Kunststueck, PLATZHALTER) höchstens 1 Min", "open"))
+        out.append(_c("5.13", "Zusatzbefehl (Kunststück PINKEL) höchstens 1 Min", "open"))
 
     # Suche
     starts = log.find("search_start")

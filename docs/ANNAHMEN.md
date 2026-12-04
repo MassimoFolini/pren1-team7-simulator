@@ -32,6 +32,9 @@ Alle Werte stehen in `src/pren_sim/config.py` und lassen sich per `--config date
 Die Sensormodelle sind **keine Messergebnisse**. Sie sind so parametriert, dass sie plausibel und *testbar* sind (Erkennung nimmt mit Distanz und Lärm ab):
 
 * Sprache: Sprechpegel 62 dB in 1 m, −6 dB pro Distanzverdopplung, Erkennungsrate = Sigmoid((SNR − 3 dB)/3.5). Bei 60 dB(A) Lärm und 1 m werden nur ca. 40 % der Befehle erkannt – das ist **eine Modellaussage**, die mit echtem Mikrofon-Array und Rauschunterdrückung zu überprüfen ist (Risiko «Spracherkennung im Lärm»).
+  Konfidenz wie bei Vosk (Messung Pi 4, 27.11.2026: richtig erkannte Einzelwörter meist 0.86–1.0): richtig erkannt 0.86 + 0.13·p (± 0.05), Verwechslungen gleichverteilt 0.40–0.95,
+  Fehlauslösungen durch Lärm 0.30–0.90. Der Zustandsautomat nimmt Sprachbefehle ab **0.85** an – gleich wie die echte Erkennung (`vision.voice_min_conf`, Test erzwingt das; bis 02.12.2026: 0.60).
+  Folge: angenommene Verwechslungen bei 60 dB(A) und 1 m ca. 2 % statt ca. 5 % (Anteil über 0.85 ist eine Annahme, nicht gemessen).
 * Gesten: Erkennung je Bild ca. 0.97 (0.5 m) bis 0.82 (2 m), skaliert mit Licht; Mehrheitsfilter 5 von 8 Bildern (der Filter ist der echte Brain-Code).
 * Knochen: Detektionswahrscheinlichkeit sinkt quadratisch mit der Distanz (Reichweite 6 m), mit Licht und knochenfarbenem Boden.
 * Berührung (TF22): Fühler an der Nase (zuverlässig) **und** kamerabasierte Erkennung (0.1 s Latenz, 90 %).
@@ -43,7 +46,9 @@ Knochenfarbe des 3D-Modells (der echte Knochen ist unbekannt → kalibrieren), B
 
 ## D. Noch nicht entschieden (im Team klären)
 
-1. **Zusatzbefehl / Kunststück** ist nicht definiert. Im Simulator: Platzhalter «KUNSTSTUECK» (Drehung 360°, Freude, ≤ 1 min), nur per Sprache. → Kunststück festlegen (Anf. 5.13).
+1. ~~Zusatzbefehl / Kunststück~~ **entschieden 20.11.2026: PINKEL** – Hund hebt ein Hinterbein und «pinkelt» (nur Geräusch und Licht, keine Flüssigkeit, Anf. 7.3), nur per Sprache.
+   Annahmen im Simulator: Bein nur aus dem Stand heben (MCU lehnt `POSE PINKEL` sonst ab, Kippsicherheit), Haltungswechsel 1.5 s (`robot.t_pinkel`), Bein 3 s oben (`brain.pee_hold_s`),
+   Gewicht dabei leicht nach vorne; der Roboter fährt nicht. Offen: Kippsicherheit auf 1 Hinterrad + 2 Kugelrollen und Servo-Momente rechnen (Checkliste B4).
 2. **Spielfeld** (Klebeband, Material, Pylonen) ist laut Betreuer noch nicht definiert; der Roboter nutzt es deshalb **nicht** (Rückkehr nur per Odometrie).
 3. **Abweichungen vom Zustandsdiagramm** (siehe [ARCHITEKTUR.md](ARCHITEKTUR.md)): Timeout über RUECKKEHR, Reset → BEREIT, Fehlerpfad Verbindungsverlust.
 4. **Fahren rückwärts** ist nicht vorgesehen («Hund bewegt sich vorwärts»); beim Rückzug vom Knochen dreht der Roboter auf der Stelle (die Nase kann den Knochen dabei streifen).

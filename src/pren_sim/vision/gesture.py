@@ -16,6 +16,11 @@ from pathlib import Path
 MODEL = Path(__file__).resolve().parent / "assets" / "hand_landmarker.task"
 EXT = 1.15     # Verhältnis (Fingerspitze : PIP-Gelenk) zum Handgelenk: darüber = gestreckt
 CURL = 1.05    # darunter = gekrümmt
+# Ein-Finger-Gesten (AUF/PLATZ): Der Zeigefinger gilt auch als gestreckt, wenn er deutlich weiter absteht als die gekrümmten
+# Finger. Grund: Bei PLATZ (Handrücken zur Kamera, Finger nach unten) schätzt MediaPipe die Tiefe schlecht und der Zeigefinger
+# erscheint verkürzt (Verhältnis 1.00-1.15 statt 1.30 wie bei AUF), obwohl er gerade ist (Messung Pi 4, Testvideo 27.11.2026).
+IDX_REL_MIN = 1.00
+IDX_GAP = 0.35
 CONN = [(0, 1), (1, 2), (2, 3), (3, 4), (0, 5), (5, 6), (6, 7), (7, 8), (5, 9), (9, 10), (10, 11), (11, 12), (9, 13),
         (13, 14), (14, 15), (15, 16), (13, 17), (17, 18), (18, 19), (19, 20), (0, 17)]
 
@@ -43,7 +48,8 @@ def classify(lm, wl, score: float, vw: float = 4.0, vh: float = 3.0) -> dict:
     curl = {k: v < CURL for k, v in r.items()}
     n_ext = sum(ext.values())
     label, q = None, 0.0
-    if ext["idx"] and curl["mid"] and curl["rng"] and curl["pnk"]:        # nur der Zeigefinger
+    idx_ext = ext["idx"] or (r["idx"] > IDX_REL_MIN and r["idx"] - max(r["mid"], r["rng"], r["pnk"]) >= IDX_GAP)
+    if idx_ext and curl["mid"] and curl["rng"] and curl["pnk"]:          # nur der Zeigefinger
         if up >= 0.55:
             label, q = "AUF", min(1.0, (up - 0.55) / 0.45)
         elif down >= 0.55:

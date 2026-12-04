@@ -54,7 +54,7 @@ class Plant:
             return True
         r = self.cfg.robot
         cur = self.pose if self.pose_prog >= 1.0 else self.pose_to
-        dur = {"SITZ": r.t_sit, "PLATZ": r.t_down, "STAND": r.t_stand}[target]
+        dur = {"SITZ": r.t_sit, "PLATZ": r.t_down, "STAND": r.t_stand, "PINKEL": r.t_pinkel}[target]
         if cur == "PLATZ" and target == "SITZ":
             dur = r.t_sit
         self.pose_from = cur

@@ -42,7 +42,7 @@
         <button class="btn cmd" data-say="BRAV" title="Taste 2">BRAV</button>
         <button class="btn cmd" data-say="SITZ" title="Taste 3">SITZ</button>
         <button class="btn cmd" data-say="SUCH" title="Taste 4">SUCH</button>
-        <button class="btn cmd wide" data-say="KUNSTSTUECK" title="Taste 5">Zusatzbefehl <small>(Platzhalter)</small></button>
+        <button class="btn cmd wide" data-say="PINKEL" title="Taste 5">PINKEL <small>(Kunststück)</small></button>
       </div>
       <div class="mic" id="percCard">
         <h3>Echte Erkennung <small>(lokal auf dem Server)</small></h3>
@@ -56,7 +56,7 @@
         <label class="tog"><input type="checkbox" id="chkSimCam"> Sim-Kamera (3D) → echter Knochen-Detektor</label>
         <div class="camprev" id="camPrev" hidden><div class="mir" id="camMir"><video id="srcVideo" playsinline muted></video><img id="srcImg" alt="" hidden><canvas id="srcOverlay"></canvas></div><span class="camlabel" id="srcLabel">–</span></div>
         <div class="micheard mono" id="vTiming"></div>
-        <p class="hint">Mikrofon, Webcam und Dateien gehören dem Gerät, auf dem der <b>Browser</b> läuft; die Erkennung läuft auf dem Gerät, auf dem der <b>Server</b> läuft (Pi bzw. Laptop). Auf einem Pi mit eigener Kamera/eigenem Mikrofon: Server mit <code>--camera 0 --mic</code> starten.
+        <p class="hint">Mikrofon, Webcam und Dateien gehören dem Gerät, auf dem der <b>Browser</b> läuft; die Erkennung läuft auf dem Gerät, auf dem der <b>Server</b> läuft (Pi bzw. Laptop). Auf einem Pi mit eigener Kamera/eigenem Mikrofon: Server mit <code>--camera pi --mic</code> starten (USB-Kamera: <code>--camera 0</code>) oder <code>./pi-live.sh</code>.
         Bei Fotos: Knochen anklicken = Farbe kalibrieren. Sprache: ein einzelnes Wort sprechen.</p>
       </div>
       <h3>Gesten</h3>

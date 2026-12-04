@@ -58,7 +58,7 @@ Tests: `python -m unittest discover -s tests -v` (Simulator ohne Zusatzpakete ca
 
 * **Spielfeld** nach Aufgabenstellung: Startfeld 20×50 cm, 30°-Suchsegment mit 5 m, Interaktionsbereich R 1.5 m, Knochen 21 cm,
   Schiedsrichter 0.5–2 m *vor* dem Gesicht, Hund startet mit dem Rücken zum Suchbereich (FAQ 9, 14; Besprechung KW41).
-* **Befehle:** Sprache HIER · BRAV · SITZ · SUCH, Gesten SITZ · PLATZ · AUF (AUF = Stand auf vier Beinen, FAQ 11), Zusatzbefehl (Kunststück, **Platzhalter**).
+* **Befehle:** Sprache HIER · BRAV · SITZ · SUCH, Gesten SITZ · PLATZ · AUF (AUF = Stand auf vier Beinen, FAQ 11), Zusatzbefehl **PINKEL** (Kunststück: Hinterbein heben, Geräusch + Licht).
 * **Ablauf SUCH:** Umdrehen → Suchen → Anfahren → Berühren → **sofort melden** (FAQ 12) → Rückkehr per Odometrie → sitzen; Abbruch nach 2 min.
 * **Echte Erkennung auf dem Server** (offline, optional): Sprache (Vosk), Gesten (MediaPipe) und Knochen (OpenCV) mit Mikrofon, Webcam, Fotos, Video oder dem Bild der Sim-Kamera – siehe [docs/ERKENNUNG.md](docs/ERKENNUNG.md).
 * **3D-Ansicht + Roboter-Kamera** (three.js lokal eingebunden, offline).
@@ -73,10 +73,11 @@ rechts Status wie auf Folie 8 der Aufgabenstellung, Zustandsautomat, Wahrnehmung
 Anforderungen, Szenarien, Tests, Info. Tasten: `1`–`5` Sprache, `Q W E` Gesten, `S` Start-Taster, `M` Mikrofon, `H` Webcam-Gesten, `N` Not-Aus, `Leertaste` Pause.
 Ausführlich: [docs/BEDIENUNG.md](docs/BEDIENUNG.md).
 
-## Raspberry Pi 5
+## Raspberry Pi
 
 Installation, Autostart, Zugriff vom Laptop, Leistungsmessung und der Weg zu den echten Erkennungs-Bausteinen:
 **[docs/RASPBERRY_PI.md](docs/RASPBERRY_PI.md)**.
+Getestet auf einem Raspberry Pi 4 (Konzept: Pi 5). Live-Test mit Pi-Kamera und Mikrofon: `./pi-live.sh`, Messergebnisse: **[docs/MESSUNGEN.md](docs/MESSUNGEN.md)**.
 
 ## Projektstruktur
 
@@ -86,9 +87,10 @@ src/pren_sim/   config · geometry · world · plant (Strecke) · mcu (Firmware-
                 server · cli · bench · web/ (Oberfläche)
 scenarios/      Szenarien als JSON (Schiedsrichter-Skript + Erwartungen)
 tests/          Unit- und Szenariotests (unittest)
-tools/          pi_inference_bench.py (Vosk/MediaPipe/YOLO auf dem Pi messen – noch ungetestet)
+tools/          eval_media.py (echte Erkennung über Testaufnahmen), analyze_weak.py (Diagnose), pi_inference_bench.py (ungetestet)
 deploy/         systemd-Dienst, Kiosk-Autostart für den Pi
-docs/           Architektur, Schnittstellen, Anforderungs-Zuordnung, Annahmen, Raspberry Pi, Bedienung
+docs/           Architektur, Schnittstellen, Anforderungs-Zuordnung, Annahmen, Raspberry Pi, Messungen, Bedienung
+pi-live.sh      Live-Test auf dem Pi (Pi-Kamera + Mikrofon, Anzeige im Browser am Laptop)
 ```
 
 ## Wichtig: Stand und Grenzen

@@ -80,7 +80,7 @@ def cmd_bench(a) -> int:
 
 def cmd_serve(a) -> int:
     from .server import serve
-    serve(a.host, a.port, a.seed, a.speed, a.dir, a.config, a.open, a.camera, a.video, a.mic, a.inject)
+    serve(a.host, a.port, a.seed, a.speed, a.dir, a.config, a.open, a.camera, a.video, a.mic, a.inject, a.mic_device)
     return 0
 
 
@@ -153,9 +153,10 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--dir", default=None, help="Ordner mit Szenario-JSON")
     s.add_argument("--config", default=None, help="JSON mit Konfigurationswerten")
     s.add_argument("--open", action="store_true", help="Browser öffnen")
-    s.add_argument("--camera", default=None, help="Kamera AM SERVER nutzen (Index, z. B. 0 = Pi-/USB-Kamera) statt der Browser-Kamera")
+    s.add_argument("--camera", default=None, help="Kamera AM SERVER nutzen statt der Browser-Kamera: pi = Pi-Kamera (CSI, rpicam-vid), 0/1/... = USB-Kamera")
     s.add_argument("--video", default=None, help="Videodatei als Kamerabild verwenden (Schleife)")
     s.add_argument("--mic", action="store_true", help="Mikrofon AM SERVER nutzen (sounddevice, Vosk)")
+    s.add_argument("--mic-device", default=None, help="Mikrofon wählen: Index aus `python -m sounddevice` oder Teil des Namens (z. B. USB)")
     s.add_argument("--inject", default="gesture", help="welche Ergebnisse der Server-Quelle in den Roboter gehen: gesture,bone")
     s.set_defaults(fn=cmd_serve)
 

@@ -11,8 +11,8 @@ Entspricht der Festlegung im MS2-Bericht («einfache Textbefehle über UART, z. 
 |---|---|---|
 | `DRIVE <v m/s> <w rad/s>` | Fahrbefehl, **muss alle ≤ 0.5 s erneuert werden** | Watchdog stoppt sonst; nur im Stand (`ERR POSE`) und ohne Not-Aus (`ERR ESTOP`); `DRIVE 0 0` immer erlaubt |
 | `STOP` | Räder anhalten (ohne Latch) | |
-| `POSE STAND\|SITZ\|PLATZ` | Haltung wechseln | `POSE …` Telemetrie; `ERR MOVING`, wenn der Roboter noch fährt |
-| `SHOW HAPPY\|SPIN\|TAIL` | Ausdruck (Schwanz/Ohren/Augen) | |
+| `POSE STAND\|SITZ\|PLATZ\|PINKEL` | Haltung wechseln; PINKEL = Gewicht nach vorne, ein Hinterbein nach hinten/oben (Kunststück) | `POSE …` Telemetrie; `ERR MOVING`, wenn der Roboter noch fährt; `ERR POSE` bei PINKEL ausserhalb des Stands |
+| `SHOW HAPPY\|SPIN\|TAIL\|PEE` | Ausdruck (Schwanz/Ohren/Augen); PEE = Plätschergeräusch + gelbes Licht | |
 | `PING` | Lebenszeichen | `PONG` (hält die Fahr-Überwachung **nicht** wach) |
 | `ESTOP` | Software-Not-Aus (Latch) | `EVT ESTOP sw` |
 | `ESTOP_RESET` | Not-Aus quittieren | nur wenn Hardware-Taster entriegelt (`ERR ESTOP`), sonst `EVT ESTOP_CLEARED` |
@@ -23,7 +23,7 @@ Entspricht der Festlegung im MS2-Bericht («einfache Textbefehle über UART, z. 
 | Telegramm | Rate | Bedeutung |
 |---|---|---|
 | `ODOM x y th v w` | 20 Hz | Pose aus Encoder + Gyro (Meter, rad), Soll-Geschwindigkeiten |
-| `POSE <STAND\|SITZ\|PLATZ\|MOVING> <DONE\|BUSY>` | 20 Hz | Haltung |
+| `POSE <STAND\|SITZ\|PLATZ\|PINKEL\|MOVING> <DONE\|BUSY>` | 20 Hz | Haltung |
 | `BAT <soc 0..1> <Wh verbraucht>` | 2 Hz | Akku |
 | `EVT TOUCH` | Ereignis | Fühler an der Nase berührt (Knochen) |
 | `EVT BTN_START` | Ereignis | Start-Taster (Fallback für SUCH, Anf. 6.5) |
@@ -38,7 +38,7 @@ Watchdog 0.5 s; Quittieren nur bei entriegeltem Taster.
 
 | Feld | Inhalt |
 |---|---|
-| `keywords` | Liste `KeywordEvent(word, conf, t)`; Wort ∈ {HIER, BRAV, SITZ, SUCH, Zusatzbefehl, `[unk]`} |
+| `keywords` | Liste `KeywordEvent(word, conf, t)`; Wort ∈ {HIER, BRAV, SITZ, SUCH, PINKEL (Zusatzbefehl), `[unk]`} |
 | `gesture` | `(Label, Konfidenz)` oder `None` – **pro Kamerabild**; der Mehrheitsfilter sitzt im Brain (`brain.vote_gesture`) |
 | `bone` | `Detection(bearing rad links+, dist m, conf)` oder `None` |
 | `tof` | Distanz des Einpunktsensors in m oder `None` |

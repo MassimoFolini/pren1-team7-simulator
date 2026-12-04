@@ -12,7 +12,7 @@ Blockschaltbilder (Ebene 1 Funktionen, Ebene 2 Software/Elektronik, Zustandsdiag
 | **Zustandsautomat / Verhalten** | Raspberry Pi 5 | `brain.py` | Zustände nach `Zustandsdiagramm_PREN1`, Suchstrategie, Quittierung |
 | **Echtzeit-Regelung, Odometrie** | Mikrocontroller | `mcu.py` (Firmware-Modell, 100 Hz) | PI-Radregler, Encoder + Gyro, Rampen |
 | **Not-Aus, Watchdog** | Mikrocontroller | `mcu.py` | Hardware-Not-Aus wirkt ohne Rechner; Watchdog stoppt bei stillem Rechner |
-| **Haltung, Ausdruck** (SITZ/PLATZ/AUF, Schwanz, Ohren) | Mikrocontroller | `mcu.py` + `plant.py` | `POSE …`, `SHOW …` |
+| **Haltung, Ausdruck** (SITZ/PLATZ/AUF/PINKEL, Schwanz, Ohren, Licht) | Mikrocontroller | `mcu.py` + `plant.py` | `POSE …`, `SHOW …` |
 | **Spielfeld/Digital Twin** | nur Simulator | `world.py`, `plant.py`, `engine.py` | wahre Pose, Knochen, Schiedsrichter, Akku |
 
 Warum so? MS2: *«Echtzeit und Not-Aus unabhängig vom Rechner; der Mikrocontroller hält den Roboter auch bei einem Rechner-Absturz sicher an.»*
@@ -44,7 +44,7 @@ flowchart LR
 
 Zustände aus dem Zustandsdiagramm (`brain.TRANSITIONS`, in der Oberfläche live dargestellt):
 `INIT → BEREIT ⇄ PLATZ`, `BEREIT → HIER → BEREIT`, `BEREIT → DREHEN → SUCHEN → ANFAHREN → FUND_MELDEN → RUECKKEHR → BEREIT`,
-`BEREIT → KUNSTSTUECK → BEREIT`, `NOT_AUS` aus jedem Zustand.
+`BEREIT → KUNSTSTUECK → BEREIT` (Zusatzbefehl PINKEL: Stand → `POSE PINKEL` → `SHOW PEE` → Stand), `NOT_AUS` aus jedem Zustand.
 
 Bewusste Abweichungen/Präzisierungen gegenüber dem Diagramm (im Team bestätigen):
 
