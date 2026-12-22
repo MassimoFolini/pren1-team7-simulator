@@ -6,7 +6,7 @@ Voraussetzung: **Python 3.10+** und **git**. Der Simulator selbst braucht keine 
 
 ## 1. Repo holen
 
-Das Repo ist **privat**: auf GitHub muss man als Collaborator eingeladen sein. Beim `git clone` als Passwort einen *Personal Access Token* verwenden (GitHub → Settings → Developer settings), oder den Ordner per USB/`scp` kopieren.
+Das Repo ist **öffentlich**, zum Holen braucht es keine Anmeldung. Ohne git: auf GitHub «Code → Download ZIP» wählen und entpacken.
 
 ```bash
 git clone https://github.com/MassimoFolini/pren1-team7-simulator.git Prenn

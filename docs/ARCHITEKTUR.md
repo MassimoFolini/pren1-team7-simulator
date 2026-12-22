@@ -3,16 +3,20 @@
 Der Simulator folgt der in **MS2** gewählten Variante **V2 «Verteilte Architektur»** und der Referenzarchitektur der
 Blockschaltbilder (Ebene 1 Funktionen, Ebene 2 Software/Elektronik, Zustandsdiagramm).
 
-## Aufteilung Pi 5 ↔ Mikrocontroller
+Die vollständige Softwaredokumentation nach arc42 (Ziele, Kontext, Bausteine, Laufzeit, Entscheide, Qualität, Risiken) steht im
+Schlussbericht PREN1, Anhang F. Stand 17.12.2026: Test-Hardware ist ein Raspberry Pi 4; der Mikrocontroller ist der tinyK22
+(das Firmware-Modell `mcu.py` bildet ihn nach, es ist nicht der C-Code).
+
+## Aufteilung Raspberry Pi ↔ Mikrocontroller
 
 | Teil | Läuft (später) auf | Im Simulator | Inhalt |
 |---|---|---|---|
-| **Wahrnehmung** (Sprache, Gesten, Knochen) | Raspberry Pi 5 | `perception.py` (Modelle) | Schlüsselworterkennung, Handpose, Objektdetektor, Distanzsensor, Berührung |
-| **Befehls-Arbitration** | Raspberry Pi 5 | `brain.py` | Konfidenzschwellen, Mehrheitsfilter für Gesten, Sperrzeit, Taster-Fallback |
-| **Zustandsautomat / Verhalten** | Raspberry Pi 5 | `brain.py` | Zustände nach `Zustandsdiagramm_PREN1`, Suchstrategie, Quittierung |
-| **Echtzeit-Regelung, Odometrie** | Mikrocontroller | `mcu.py` (Firmware-Modell, 100 Hz) | PI-Radregler, Encoder + Gyro, Rampen |
-| **Not-Aus, Watchdog** | Mikrocontroller | `mcu.py` | Hardware-Not-Aus wirkt ohne Rechner; Watchdog stoppt bei stillem Rechner |
-| **Haltung, Ausdruck** (SITZ/PLATZ/AUF/PINKEL, Schwanz, Ohren, Licht) | Mikrocontroller | `mcu.py` + `plant.py` | `POSE …`, `SHOW …` |
+| **Wahrnehmung** (Sprache, Gesten, Knochen) | Raspberry Pi (getestet: Pi 4) | `perception.py` (Modelle) | Schlüsselworterkennung, Handpose, Objektdetektor, Distanzsensor, Berührung |
+| **Befehls-Arbitration** | Raspberry Pi (getestet: Pi 4) | `brain.py` | Konfidenzschwellen, Mehrheitsfilter für Gesten, Sperrzeit, Taster-Fallback |
+| **Zustandsautomat / Verhalten** | Raspberry Pi (getestet: Pi 4) | `brain.py` | Zustände nach `Zustandsdiagramm_PREN1`, Suchstrategie, Quittierung |
+| **Echtzeit-Regelung, Odometrie** | Mikrocontroller (tinyK22) | `mcu.py` (Firmware-Modell, 100 Hz) | PI-Radregler, Encoder + Gyro, Rampen |
+| **Not-Aus, Watchdog** | Mikrocontroller (tinyK22) | `mcu.py` | Hardware-Not-Aus wirkt ohne Rechner; Watchdog stoppt bei stillem Rechner |
+| **Haltung, Ausdruck** (SITZ/PLATZ/AUF/PINKEL, Schwanz, Ohren, Licht) | Mikrocontroller (tinyK22) | `mcu.py` + `plant.py` | `POSE …`, `SHOW …` |
 | **Spielfeld/Digital Twin** | nur Simulator | `world.py`, `plant.py`, `engine.py` | wahre Pose, Knochen, Schiedsrichter, Akku |
 
 Warum so? MS2: *«Echtzeit und Not-Aus unabhängig vom Rechner; der Mikrocontroller hält den Roboter auch bei einem Rechner-Absturz sicher an.»*

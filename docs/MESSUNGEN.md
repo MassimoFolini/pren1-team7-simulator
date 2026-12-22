@@ -94,6 +94,19 @@ Nur **qualitativ** auswertbar: Die Aufnahme ist von Hand geführt und gedreht, d
 aber auch Fehldetektionen (helle Flächen am Fenster, Gegenstände am Bildrand) und Bilder, in denen der Knochen sichtbar ist, aber nicht erkannt wird.
 Die Farbe des echten Knochens ist noch nicht kalibriert (Standardwerte passen zum 3D-Modell).
 
+## Nachprüfung Simulator auf `main` (17.12.2026)
+
+Nach der Übernahme von `pi-erkennung` in `main` (PR #1) auf dem Laptop (Windows 11) geprüft: 45 von 45 Tests, 8 von 8 Szenarien.
+Drei Störfälle einzeln angeschaut (Prüfbericht K9, Protokoll K9-2):
+
+| Szenario | Ergebnis |
+|---|---|
+| 05 Lärm 60 dB(A), Schiedsrichter in 1 m | BRAV nach 2, SUCH nach 3 Versuchen erkannt, keine falsche Reaktion; Lauf 53 s |
+| 06 Dunkel (60 lx), heller Boden | Kontakt nach 14.2 s, Fund 0.05 s danach gemeldet; Rückkehr 4 cm / 3° neben dem Start |
+| 07 Verbindungsausfall 1.5 s | Rechner erkennt den Ausfall nach 0.7 s → NOT_AUS, Watchdog stoppt die Motoren; danach BEREIT, Suche wird nicht fortgesetzt |
+
+Keine neuen Messungen mit echter Hardware.
+
 ## Folgerungen
 
 * **Sprache:** Machbar auf dem Pi 4 (Echtzeitfaktor ≈ 0.1); für Anf. 5.3/13.3 fehlen Messungen mit Distanz, Lärm und weiteren Personen.

@@ -30,7 +30,7 @@ Code: `src/pren_sim/` (`brain.py` = Pi-Software, `mcu.py` = Firmware-Modell, `pl
 * Erkennung läuft **auf dem Server** (Pi-Last messbar); der Browser liefert nur Ton/Bilder.
 * Vor dem Commit: `python -X utf8 -m unittest discover -s tests` (Windows: `$env:PYTHONPATH="src"`; 44 Tests) und `python -X utf8 -m pren_sim run --all` (8 Szenarien).
 * Neue Annahmen in `docs/ANNAHMEN.md` ergänzen. Quelle der Vorgaben: Anforderungsliste V4, MS2-Kurzbericht, Aufgabenstellung, FAQ, Besprechung KW41 (alle im Teams-Ordner).
-* Commits auf `main`; Repo ist privat: `https://github.com/MassimoFolini/pren1-team7-simulator`.
+* Commits auf `main`; Repo ist öffentlich: `https://github.com/MassimoFolini/pren1-team7-simulator`.
 
 ## Stand und bekannte Lücken (ehrlich lesen)
 
